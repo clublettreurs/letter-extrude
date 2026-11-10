@@ -1,13 +1,13 @@
-# Lettering Extrude — a VectorCraft plug-in
+# Close Shade — a VectorCraft plug-in
 
 [🇬🇧 English](#english) · [🇫🇷 Français](#français)
 
-A free, open-source plug-in for [VectorCraft](https://getartcraft.com/apps/vectorcraft) that
-extrudes lettering and custom shapes the way sign painters and lettering artists have always done
-it by hand: duplicate the letterform, offset the copy, and connect the two with clean side faces —
-no 3D distortion, no warped letterforms. Made by [Club Lettreurs](https://www.clublettreurs.com).
+A free, open-source plug-in for [VectorCraft](https://getartcraft.com/apps/vectorcraft) that draws
+the **close shade** of lettering and custom shapes the way sign painters and lettering artists have
+always done it by hand: the sides of the letter, shown by an offset copy and clean faces connecting
+the two — no 3D distortion, no warped letterforms. Made by [Club Lettreurs](https://www.clublettreurs.com).
 
-<p align="center"><img src="images/04-v0.3.0.png" alt="Extruded ABC lettering with a cast shadow, built entirely from separate, selectable faces" width="640"></p>
+<p align="center"><img src="images/04-v0.3.0.png" alt="ABC lettering with a close shade and a drop shadow, built entirely from separate, selectable faces" width="640"></p>
 
 ---
 
@@ -24,64 +24,59 @@ builds.
 
 ### What does this plug-in do?
 
-Lettering Extrude reproduces the classic hand-lettering "fake perspective" extrusion: pick an angle
-and a distance, and it duplicates your selected letterforms, offsets the copy, and builds the
-connecting side faces as separate, selectable objects — each one its own path, so you can select,
-recolour or delete any single face afterwards. Unlike a true 3D extrude effect, the front face of
-the letter is never rotated or distorted: it stays exactly where you drew it. At a diagonal angle,
-the side faces are split in two tones — a cavalier-perspective touch that reads as a believable,
-consistently-lit solid instead of one flat slab of colour.
+Close Shade draws the classic sign painter's close shade: the shade attached to the letter that
+makes its sides visible. Pick an angle and a depth, and it offsets a copy of your selected
+letterforms and builds the sides connecting the two as separate, selectable objects — each one its
+own path, so you can select, recolour or delete any single face afterwards. Unlike a true 3D
+effect, the face of the letter is never rotated or distorted: it stays exactly where you drew it.
+At a diagonal angle, the sides are split in two tones, which reads as consistently lit instead of
+one flat slab of colour.
 
 <p align="center">
   <img src="images/plugin-v0.3.0.png" alt="The plug-in's parameter dialog" width="200">
   <img src="images/01.png" alt="The original selected letterforms" width="200">
-  <img src="images/02.png" alt="The letterforms extruded" width="200">
-  <img src="images/03.png" alt="The extruded letterforms with a cast shadow" width="200">
+  <img src="images/02.png" alt="The letterforms with their close shade" width="200">
+  <img src="images/03.png" alt="The letterforms with their close shade and a drop shadow" width="200">
 </p>
 
-- **Angle** — the direction of the extrusion, as a compass bearing: 0°/360° North (up), 90° East
+- **Angle** — the direction of the close shade, as a compass bearing: 0°/360° North (up), 90° East
   (right), 180° South (down), 270° West (left), clockwise. Default **225°**.
-- **Distance** — how deep the extrusion goes, in points. Default **40**.
-- **Side Shade** — how much the side faces are darkened towards black, 0–100%. Default **35%**.
-- **Side Contrast** — at any angle that isn't a straight cardinal direction, the lateral surface
-  only ever shows the two faces the extrusion actually reveals (e.g. South and West at 225°), and
-  this spreads those two faces apart into two different tones instead of one flat shade: one
-  darker, one lighter, by this amount, 0–100%. The darker of the two always sits on the side
-  nearest the cast shadow (standing in for the light coming from the opposite direction) — or, with
-  no shadow, on the bottom, unless the extrusion points upward, in which case the side face darkens
-  instead. At an exact cardinal angle (0°/90°/180°/270°) there is only one face, so this has no
-  effect. Default **30%**.
-  - With a cast shadow, the two tones follow it: on a curved letter ("O", "C", "S"...) the tone
-    changes exactly where the shadow's outline touches the face, and at an inside corner (where a
-    "T"'s bar meets its stem, for example) the bar casts a shade line across the lit face next to
-    it, from the corner on the front face to the back face, darkening the part in its shade.
-- **Shadow** — an optional cast shadow: the back face is extruded a second time, towards its own
-  angle and distance, and everything (every letter's back face, its own extrusion and the
-  connecting bands) is merged into one single shape placed behind everything else. Several
-  overlapping letters merge seamlessly into one silhouette, and each letter's own counter (the
-  hole of an "O", "A", "B", "P"...) stays a real, transparent hole in the shadow too. Off by
-  default.
-  - **Shadow Angle** — compass bearing of the cast shadow. Default **115°**.
-  - **Shadow Distance** — how far the cast shadow reaches, in points. Default **50**.
-  - The shadow's grey matches the Side Shade intensity (always a single flat tone, never
-    two-toned: the cast shadow is meant to read as a flat silhouette).
+- **Depth** — how deep the close shade goes, in points. Default **40**.
 
-Curved letterforms are followed exactly (not approximated with straight segments), and several
-letters can be extruded together in one run: later letters never cover an earlier letter's face,
-however the angle is set.
+- **Shade** — how far the sides are darkened from the letter's colour towards black, 0–100%.
+  Default **55%**, well apart in value from the letter itself.
+- **Shade Contrast** — at any angle that isn't a straight cardinal direction, only the two sides
+  the shade actually reveals are drawn (e.g. South and West at 225°), and this sets them apart into
+  two tones: one darker, one lighter, 0–100%. The darker one sits on the side nearest the drop
+  shadow (the light comes from the opposite direction) — or, with no drop shadow, on the bottom,
+  unless the shade points upward, in which case the side darkens instead. Default **30%**.
+  - With a drop shadow, the two tones follow the light: on a curved letter ("O", "C", "S"...) the
+    tone changes exactly where the shadow's outline touches the side, and wherever part of the
+    letter stands between the light and a lit side (a "T"'s bar over its stem, a diagonal over the
+    inside of an "A", a bowl over a counter...) it casts its shade across that side, drawn with
+    straight lines on straight sides and curves on curved ones.
+- **Optical Correction** / **Optical Amount** — a straight close shade looks thin on a diagonal that
+  runs close to its angle and thick on one that runs across it (at 225°, the left leg of an "A" vs
+  its right leg). This brings diagonals' apparent depth towards the stems', 0–100% (100%: the
+  same). Stems, bars, serifs and curves keep their depth. Off by default.
+- **Drop Shadow** — an optional drop shadow behind everything: the back of the close shade, offset
+  again by its own angle and distance and merged into one shape. Overlapping letters merge
+  seamlessly, and each letter's counter (the hole of an "O", "A", "B", "P"...) stays transparent.
+  Off by default.
+  - **Drop Shadow Angle** — compass bearing of the drop shadow. Default **115°**.
+  - **Drop Shadow Distance** — how far it reaches, in points. Default **50**.
+
+Curved letterforms are followed exactly, and several letters can be shaded together in one run:
+later letters never cover an earlier letter's face, however the angle is set.
 
 **Known limitations:**
-- A curved side band is split only where it mathematically has to be (where the curve's own
-  tangent lines up with the extrusion direction), which keeps clean curves clean and lightweight.
-  A handful of fonts draw their curves with unusual or poorly-placed anchors/handles (not a true
-  smooth curve), which can occasionally still show a small artefact on a side band in those spots —
-  this comes from the font's own outline, not from the selection or the parameters.
-- Complex shapes still have a few rough edges: at a sharp concave (reflex) corner — for example
-  where a leg meets a stem in an "R" or "K", or inside some condensed or script letterforms — the
-  side faces can occasionally show a faint extra seam or a very slightly wrong-looking overlap. The
-  extrusion offsets every edge by the same fixed vector rather than computing a true mitred or
-  bevelled join, and that's the one case it doesn't fully resolve yet. It's rare in ordinary
-  lettering and doesn't affect straight or gently curved letterforms.
+- A handful of fonts draw their curves with unusual or poorly placed handles, which can still show
+  a small artefact on a side in those spots.
+- Complex shapes still have a few rough edges: at a sharp inside corner (where a leg meets a stem
+  in an "R" or "K", or in some condensed or script letterforms) the sides can occasionally overlap
+  in the wrong order.
+- With the drop shadow on, a selection of about 60 curvy letters is the most the plug-in sandbox
+  allows in one run (a word or two is what it's made for).
 
 ### Download
 
@@ -96,7 +91,7 @@ Grab the latest compiled plug-in here — no build tools needed:
 2. In VectorCraft: **File › Open** the `.wasm` file, or set **Preferences › Performance & Storage ›
    Additional Plug-ins Folder** to a folder containing it (every `.wasm` there loads automatically).
 3. Select one or more letterforms (paths or compound paths — convert type to outlines first), then
-   run **Object › Plug-ins › Lettering Extrude…**. A dialog with a live preview lets you adjust the
+   run **Object › Plug-ins › Close Shade…**. A dialog with a live preview lets you adjust the
    parameters above before confirming.
 
 ### Build from source
@@ -137,70 +132,62 @@ exécutés dans un bac à sable, ce qui est exactement ce que ce projet construi
 
 ### Que fait ce plugin ?
 
-Lettering Extrude reproduit la technique classique d'extrusion « fausse perspective » utilisée à la
-main par les lettreurs : on choisit un angle et une distance, et le plugin duplique les lettres
-sélectionnées, décale la copie, puis construit les faces latérales de liaison comme des objets
-séparés et sélectionnables — chacune est son propre chemin, qu'on peut sélectionner, recolorer ou
-supprimer ensuite individuellement. Contrairement à un véritable effet d'extrusion 3D, la face
-avant de la lettre n'est jamais tournée ni déformée : elle reste exactement là où elle a été
-dessinée. À un angle diagonal, les faces latérales se séparent en deux tons — une touche de
-perspective cavalière qui donne un solide crédible et cohérent plutôt qu'un seul aplat de couleur.
+Close Shade dessine l'ombre propre (le « close shade » des peintres en lettres) : l'ombre attachée à
+la lettre, qui en montre les flancs. On choisit un angle et une profondeur, et le plugin décale une
+copie des lettres sélectionnées et construit les flancs qui relient les deux comme des objets
+séparés et sélectionnables — chacun est son propre chemin, qu'on peut sélectionner, recolorer ou
+supprimer ensuite. Contrairement à un effet 3D, la face de la lettre n'est jamais tournée ni
+déformée : elle reste exactement là où elle a été dessinée. À un angle diagonal, les flancs se
+séparent en deux tons, éclairés de façon cohérente plutôt qu'en un seul aplat.
 
 <p align="center">
   <img src="images/plugin-v0.3.0.png" alt="Le dialogue de paramètres du plugin" width="200">
-  <img src="images/01.png" alt="Les lettres sélectionnées, avant extrusion" width="200">
-  <img src="images/02.png" alt="Les lettres extrudées" width="200">
-  <img src="images/03.png" alt="Les lettres extrudées avec une ombre portée" width="200">
+  <img src="images/01.png" alt="Les lettres sélectionnées" width="200">
+  <img src="images/02.png" alt="Les lettres avec leur ombre propre" width="200">
+  <img src="images/03.png" alt="Les lettres avec leur ombre propre et une ombre portée" width="200">
 </p>
 
-- **Angle** — la direction de l'extrusion, en cap de boussole : 0°/360° Nord (haut), 90° Est
+- **Angle** — la direction de l'ombre propre, en cap de boussole : 0°/360° Nord (haut), 90° Est
   (droite), 180° Sud (bas), 270° Ouest (gauche), sens horaire. Par défaut **225°**.
-- **Distance** — la profondeur de l'extrusion, en points. Par défaut **40**.
-- **Side Shade** (teinte des faces latérales) — à quel point les faces latérales sont assombries
-  vers le noir, 0–100 %. Par défaut **35 %**.
-- **Side Contrast** (contraste des faces latérales) — à tout angle qui n'est pas un cap cardinal,
-  la surface latérale ne montre jamais que les deux faces que l'extrusion révèle réellement (par
-  exemple Sud et Ouest à 225°), et ce paramètre écarte ces deux faces en deux tons différents au
-  lieu d'un seul aplat : une plus sombre, une plus claire, selon cette valeur, 0–100 %. La plus
-  sombre des deux se trouve toujours du côté le plus proche de l'ombre portée (qui représente la
-  lumière venant de la direction opposée) — ou, sans ombre, en bas, sauf si l'extrusion pointe vers
-  le haut, auquel cas c'est la face latérale qui s'assombrit à la place. À un angle cardinal exact
-  (0°/90°/180°/270°), il n'y a qu'une seule face, donc ce paramètre n'a aucun effet. Par défaut
-  **30 %**.
-  - Avec une ombre portée, les deux tons la suivent : sur une lettre courbe (« O », « C », « S »...)
-    le ton change exactement là où le contour de l'ombre touche la face, et dans un angle intérieur
-    (là où la barre d'un « T » rejoint son fût, par exemple) la barre projette une ligne d'ombre
-    sur la face éclairée voisine, de l'angle sur la face avant jusqu'à la face arrière, et assombrit
-    la partie qui se trouve dans son ombre.
-- **Shadow** (ombre portée) — une ombre portée facultative : la face arrière est elle-même extrudée
-  une seconde fois, selon son propre angle et sa propre distance, et le tout (face arrière, sa
-  propre extrusion et les bandes de liaison, pour chaque lettre) est fusionné en une seule forme
-  placée tout en arrière-plan. Plusieurs lettres qui se chevauchent fusionnent sans couture en une
-  seule silhouette, et la contre-forme de chaque lettre (l'œil d'un « O », « A », « B », « P »...)
-  reste un vrai trou transparent dans l'ombre aussi. Désactivée par défaut.
-  - **Shadow Angle** — cap de boussole de l'ombre portée. Par défaut **115°**.
-  - **Shadow Distance** — profondeur de l'ombre portée, en points. Par défaut **50**.
-  - Le gris de l'ombre reprend l'intensité de Side Shade (toujours un ton plat unique, jamais à
-    deux tons : l'ombre portée se veut une silhouette plate).
+- **Depth** (profondeur) — la profondeur de l'ombre propre, en points. Par défaut **40**.
 
-Les lettres courbes sont suivies exactement (pas approximées par des segments droits), et plusieurs
-lettres peuvent être extrudées en une seule fois : une lettre suivante ne recouvre jamais la face
-d'une lettre précédente, quel que soit l'angle choisi.
+- **Shade** (ombre) — à quel point les flancs sont assombris depuis la couleur de la lettre vers
+  le noir, 0–100 %. Par défaut **55 %**, bien distinct en valeur de la lettre elle-même.
+- **Shade Contrast** (contraste) — à tout angle qui n'est pas un cap cardinal, seuls les deux flancs
+  que l'ombre révèle sont dessinés (par exemple Sud et Ouest à 225°), et ce réglage les sépare en
+  deux tons : un plus sombre, un plus clair, 0–100 %. Le plus sombre est du côté le plus proche de
+  l'ombre portée (la lumière vient du côté opposé) — ou, sans ombre portée, en bas, sauf si l'ombre
+  pointe vers le haut, auquel cas c'est le flanc latéral qui s'assombrit. Par défaut **30 %**.
+  - Avec une ombre portée, les deux tons suivent la lumière : sur une lettre courbe (« O », « C »,
+    « S »...) le ton change exactement là où le contour de l'ombre touche le flanc, et partout où
+    une partie de la lettre se trouve entre la lumière et un flanc clair (la barre d'un « T » au-dessus
+    de son fût, une diagonale au-dessus de l'intérieur d'un « A », une panse au-dessus d'une
+    contre-forme...), elle y projette son ombre, en lignes droites sur les flancs droits et en
+    courbes sur les flancs courbes.
+- **Optical Correction** / **Optical Amount** (correction optique) — une ombre propre droite paraît
+  fine sur une diagonale proche de son angle et épaisse sur une diagonale qui le croise (à 225°, la
+  jambe gauche d'un « A » face à sa jambe droite). Ce réglage ramène la profondeur apparente des
+  diagonales vers celle des fûts, 0–100 % (100 % : la même). Fûts, barres, empattements et courbes
+  gardent leur profondeur. Désactivée par défaut.
+- **Drop Shadow** (ombre portée) — une ombre portée facultative derrière le tout : l'arrière de
+  l'ombre propre, décalé à nouveau selon son propre angle et sa propre distance, fusionné en une
+  seule forme. Les lettres qui se chevauchent fusionnent sans couture, et la contre-forme de chaque
+  lettre (l'œil d'un « O », « A », « B », « P »...) reste transparente. Désactivée par défaut.
+  - **Drop Shadow Angle** — cap de boussole de l'ombre portée. Par défaut **115°**.
+  - **Drop Shadow Distance** — sa portée, en points. Par défaut **50**.
+
+Les lettres courbes sont suivies exactement, et plusieurs lettres peuvent être ombrées en une seule
+fois : une lettre suivante ne recouvre jamais la face d'une lettre précédente, quel que soit
+l'angle.
 
 **Limites connues :**
-- Une bande latérale courbe n'est découpée que là où c'est mathématiquement nécessaire (là où la
-  tangente de la courbe s'aligne avec la direction d'extrusion), ce qui garde les courbes propres
-  et légères. Certaines fontes dessinent leurs courbes avec des poignées mal placées ou
-  inhabituelles (pas une vraie courbe lisse), ce qui peut occasionnellement encore laisser un petit
-  défaut visuel sur une bande à cet endroit — cela vient du tracé d'origine de la fonte, pas de la
-  sélection ni des paramètres.
-- Les formes complexes gardent encore quelques imperfections : sur un angle rentrant très marqué —
-  par exemple là où une jambe rejoint le fût d'un « R » ou d'un « K », ou dans certaines lettres
-  condensées ou scriptes — les faces latérales peuvent encore occasionnellement montrer une légère
-  couture supplémentaire ou un chevauchement visuellement un peu faux. L'extrusion décale chaque
-  arête du même vecteur fixe plutôt que de calculer un vrai raccord en onglet ou en biseau, et c'est
-  le seul cas qu'elle ne résout pas encore totalement. C'est rare en lettrage ordinaire et cela
-  n'affecte pas les lettres droites ou aux courbes douces.
+- Certaines fontes dessinent leurs courbes avec des poignées mal placées, ce qui peut encore laisser
+  un petit défaut sur un flanc à cet endroit.
+- Les formes complexes gardent quelques imperfections : sur un angle rentrant très marqué (là où une
+  jambe rejoint le fût d'un « R » ou d'un « K », ou dans certaines lettres condensées ou scriptes),
+  les flancs peuvent parfois se superposer dans le mauvais ordre.
+- Avec l'ombre portée, une sélection d'environ 60 lettres courbes est le maximum que le bac à sable
+  des plugins accepte en une fois (le plugin est fait pour un mot ou deux).
 
 ### Télécharger
 
@@ -216,7 +203,7 @@ Le plugin compilé, prêt à l'emploi — aucun outil de compilation nécessaire
    Storage › Additional Plug-ins Folder** sur un dossier qui le contient (tout `.wasm` qui s'y
    trouve se charge automatiquement).
 3. Sélectionnez une ou plusieurs lettres (chemins ou chemins composés — convertissez d'abord le
-   texte en tracés), puis lancez **Object › Plug-ins › Lettering Extrude…**. Un dialogue avec
+   texte en tracés), puis lancez **Object › Plug-ins › Close Shade…**. Un dialogue avec
    aperçu en direct permet d'ajuster les paramètres ci-dessus avant de valider.
 
 ### Compiler depuis les sources
