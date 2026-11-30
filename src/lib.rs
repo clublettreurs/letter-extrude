@@ -43,19 +43,20 @@ use output::*;
 use paint::*;
 use shadow::*;
 
-/// The parameters, which the filter and the live effect share.
+/// The parameters, which the filter and the live effect share. Whole numbers with a slider:
+/// VectorCraft shows a `number` with three decimals, an `int` slider with none.
 macro_rules! params {
     () => {
         r#"{
-    "angle": {"type": "number", "min": 0, "max": 360, "default": 225},
-    "depth": {"type": "number", "min": 1, "max": 2000, "default": 40},
-    "shade": {"type": "number", "min": 0, "max": 100, "default": 55},
-    "shadeContrast": {"type": "number", "min": 0, "max": 100, "default": 30},
+    "angle": {"type": "int", "min": 0, "max": 360, "default": 225, "widget": "slider"},
+    "depth": {"type": "int", "min": 1, "max": 2000, "default": 40, "widget": "slider"},
+    "shade": {"type": "int", "min": 0, "max": 100, "default": 55, "widget": "slider"},
+    "shadeContrast": {"type": "int", "min": 0, "max": 100, "default": 30, "widget": "slider"},
     "opticalCorrection": {"type": "bool", "default": false},
-    "opticalAmount": {"type": "number", "min": 0, "max": 100, "default": 0},
+    "opticalAmount": {"type": "int", "min": 0, "max": 100, "default": 0, "widget": "slider"},
     "dropShadow": {"type": "bool", "default": false},
-    "dropShadowAngle": {"type": "number", "min": 0, "max": 360, "default": 115},
-    "dropShadowDistance": {"type": "number", "min": 1, "max": 2000, "default": 50}
+    "dropShadowAngle": {"type": "int", "min": 0, "max": 360, "default": 115, "widget": "slider"},
+    "dropShadowDistance": {"type": "int", "min": 1, "max": 2000, "default": 50, "widget": "slider"}
   }"#
     };
 }

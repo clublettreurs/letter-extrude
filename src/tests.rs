@@ -1454,3 +1454,16 @@ fn the_filter_keeps_its_preview_and_each_manifest_asks_only_for_what_it_needs() 
         assert!(manifest["description"].as_str().unwrap().chars().count() <= 80, "{}", manifest["description"]);
     }
 }
+
+/// Every numeric setting is a whole-number slider: VectorCraft shows a `number` with decimals.
+#[test]
+fn every_numeric_setting_is_a_whole_number_slider() {
+    let filter: Value = serde_json::from_str(FILTER_MANIFEST).unwrap();
+    let params = filter["params"].as_object().unwrap();
+    let numeric: Vec<_> = params.iter().filter(|(_, p)| p["type"] != json!("bool")).collect();
+    assert_eq!(numeric.len(), 7);
+    for (key, p) in numeric {
+        assert_eq!((&p["type"], &p["widget"]), (&json!("int"), &json!("slider")), "{key}");
+        assert!(p["min"].as_i64().unwrap() < p["max"].as_i64().unwrap(), "{key}");
+    }
+}

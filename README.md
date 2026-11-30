@@ -94,11 +94,13 @@ Grab the latest compiled plug-in here — no build tools needed:
    run **Object › Plug-ins › Close Shade…**. A dialog with a live preview lets you adjust the
    parameters above before confirming.
 
-> **VectorCraft v0.25 compatibility note:** v0.3.2 is the version to use with VectorCraft v0.25,
+> **VectorCraft v0.25 compatibility note:** v0.3.3 is the version to use with VectorCraft v0.25,
 > whose new UI framework draws a slider beside every number field: the dialog no longer looks like
-> the screenshot above. To keep that dialog compact, v0.3.2 shortens the plug-in's description,
-> which VectorCraft shows above the fields. Adjust your settings, then click **OK** to generate the
-> close shade.
+> the screenshot above. v0.3.3 makes every setting a whole number, so the sliders no longer show
+> three decimals. In VectorCraft v0.25 the **Live Preview** may not show on the canvas while you
+> adjust the sliders, even with **Preview** checked: the plug-in runs the preview correctly in
+> VectorCraft v0.25's engine, so this comes from VectorCraft's interface. Adjust your settings, then
+> click **OK** to generate the close shade.
 
 ### Build from source
 
@@ -216,12 +218,14 @@ Le plugin compilé, prêt à l'emploi — aucun outil de compilation nécessaire
    texte en tracés), puis lancez **Object › Plug-ins › Close Shade…**. Un dialogue avec
    aperçu en direct permet d'ajuster les paramètres ci-dessus avant de valider.
 
-> **Note de compatibilité VectorCraft v0.25 :** la v0.3.2 est la version à utiliser avec
+> **Note de compatibilité VectorCraft v0.25 :** la v0.3.3 est la version à utiliser avec
 > VectorCraft v0.25, dont le nouveau framework d'interface affiche un curseur à côté de chaque
-> champ numérique : la fenêtre de paramètres ne ressemble plus à la capture ci-dessus. Pour que
-> cette fenêtre reste compacte, la v0.3.2 raccourcit la description du plugin, que VectorCraft
-> affiche au-dessus des champs. Réglez vos paramètres, puis cliquez sur **OK** pour générer le
-> rendu.
+> champ numérique : la fenêtre de paramètres ne ressemble plus à la capture ci-dessus. La v0.3.3
+> passe tous les réglages en nombres entiers : les curseurs n'affichent plus trois décimales. Dans
+> VectorCraft v0.25, l'**aperçu en direct** peut ne pas s'afficher sur le canevas pendant les
+> réglages, même avec la case **Preview** cochée : le plugin exécute correctement l'aperçu dans le
+> moteur de VectorCraft v0.25, le problème vient donc de l'interface de VectorCraft. Réglez vos
+> paramètres, puis cliquez sur **OK** pour générer le rendu.
 
 ### Compiler depuis les sources
 
