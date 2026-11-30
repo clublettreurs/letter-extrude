@@ -1,0 +1,7 @@
+# VectorCraft's plug-in host refuses any module that uses WebAssembly SIMD ("unexpected SIMD
+# opcode: 0xfd"). When this crate is built inside a VectorCraft checkout, cargo also reads the
+# app's own .cargo/config.toml, which turns `simd128` on for its web build. Cargo joins the two
+# lists with this one last, so the feature ends up off. `build.sh` also sets RUSTFLAGS, which
+# replaces both lists.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=-simd128"]

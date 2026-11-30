@@ -49,7 +49,26 @@ pub(crate) struct NewObj {
 #[serde(untagged)]
 pub(crate) enum OutItem {
     New(NewObj),
-    Kept { id: Value },
+    Kept {
+        id: Value,
+    },
+    /// A piece of the live effect's result with a paint of its own: the cast shadow, a back face
+    /// or a side band. The host refuses a piece with any other key (`docs/plugins.md`, "Painted
+    /// live effects"). `strokes` is an empty list so that the piece is not also drawn with the
+    /// object's strokes, and is left out for an effect on a fill, which returns only `fills`.
+    Face {
+        path: OutPathData,
+        #[serde(rename = "fillRule")]
+        fill_rule: &'static str,
+        fills: [Value; 1],
+        #[serde(skip_serializing_if = "Option::is_none")]
+        strokes: Option<[Value; 0]>,
+    },
+    /// The front face of the live effect's result: the object's own geometry, painted with the
+    /// fills and strokes the object has (a piece without `fills` and `strokes` keeps them).
+    Front {
+        path: Value,
+    },
 }
 
 #[derive(Serialize)]
@@ -85,27 +104,36 @@ pub(crate) fn reverse_out_subpath(mut sp: OutSubpath) -> OutSubpath {
     sp
 }
 
-/// The closed, 4-anchor band between edge `a`(`a_out`) → `b`(`b_in`) and its copy offset by
-/// `offset`: the original curve, a straight connector, the same curve reversed (offset), and a
-/// straight connector back.
-pub(crate) fn band(a: P, a_out: Option<P>, b: P, b_in: Option<P>, offset: P) -> OutSubpath {
-    let (a2, b2) = (add(a, offset), add(b, offset));
-    let anchors = vec![
-        out_anchor(a, None, a_out),
-        out_anchor(b, b_in, None),
-        out_anchor(b2, None, b_in.map(|h| add(h, offset))),
-        out_anchor(a2, a_out.map(|h| add(h, offset)), None),
-    ];
+/// The closed band between a front curve and its back curve (both cubic, same direction).
+pub(crate) fn band_between(front: [P; 4], back: [P; 4]) -> OutSubpath {
+    let [f0, f1, f2, f3] = front;
+    let [b0, b1, b2, b3] = back;
+    let anchors =
+        vec![out_anchor(f0, None, Some(f1)), out_anchor(f3, Some(f2), None), out_anchor(b3, None, Some(b2)), out_anchor(b0, Some(b1), None)];
     OutSubpath { anchors, closed: true }
 }
 
-pub(crate) fn shift_subpath(sp: &Value, offset: P) -> OutSubpath {
+/// A straight band whose ends go `oa` and `ob` deep (see the optical correction).
+pub(crate) fn band_skewed(a: P, b: P, oa: P, ob: P) -> OutSubpath {
+    let anchors = [a, b, add(b, ob), add(a, oa)].into_iter().map(|p| out_anchor(p, None, None)).collect();
+    OutSubpath { anchors, closed: true }
+}
+
+/// Each anchor of `sp` moved by its own offset in `offsets` (its handles too).
+pub(crate) fn shift_subpath_by(sp: &Value, offsets: &[P]) -> OutSubpath {
     let closed = sp.get("closed").and_then(Value::as_bool).unwrap_or(false);
-    let anchors: Vec<OutAnchor> = sp.get("anchors").and_then(Value::as_array).into_iter().flatten().map(|a| shift_anchor(a, offset)).collect();
+    let anchors: Vec<OutAnchor> = sp
+        .get("anchors")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .map(|(i, a)| shift_anchor(a, offsets.get(i).copied().unwrap_or((0.0, 0.0))))
+        .collect();
     OutSubpath { anchors, closed }
 }
 
-/// [`shift_subpath`], but shifting a subpath already built as an [`OutSubpath`] (e.g. a back face)
+/// [`shift_subpath_by`], but shifting a subpath already built as an [`OutSubpath`] (e.g. a back face)
 /// instead of input JSON: used to extrude the back face again for the shadow.
 pub(crate) fn shift_out_subpath(sp: &OutSubpath, offset: P) -> OutSubpath {
     let shift = |p: [f64; 2]| [p[0] + offset.0, p[1] + offset.1];

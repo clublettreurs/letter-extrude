@@ -1,7 +1,7 @@
 [package]
 name = "vectorcraft-plugin-letter-extrude"
-description = "VectorCraft WebAssembly object filter plug-in: Lettering Extrude (2D offset fake-perspective extrusion)"
-version = "0.3.1"
+description = "VectorCraft WebAssembly plug-in: Close Shade, a 2D offset fake-perspective extrusion, as an object filter and as a live effect"
+version = "0.3.2"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -11,6 +11,12 @@ publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]
+
+[features]
+# Builds the live effect ("Close Shade Live", painted pieces: experimental, not part of the
+# releases yet) instead of the object filter. A plug-in manifest has one `kind`, so the two are
+# two modules built from this one source: `build.sh` builds both.
+effect = []
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

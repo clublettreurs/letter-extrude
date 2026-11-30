@@ -74,6 +74,150 @@ pub(crate) fn cubic_tangent(p0: P, p1: P, p2: P, p3: P, t: f64) -> P {
     (k0 * v0.0 + k1 * v1.0 + k2 * v2.0, k0 * v0.1 + k1 * v1.1 + k2 * v2.1)
 }
 
+/// The tangent, per unit of `u`, of a line drawn on the wall between the front curve `f` and the
+/// back curve `b`: at `u` it is `t` of the way down and going down at the rate `dt`. The line is
+/// `S(u) = F(u) + t(u)·(B(u) - F(u))`, so `S' = lerp(F', B', t) + t'·(B - F)`: the wall's own
+/// tangent at that depth, leaning along the depth as the line goes down.
+pub(crate) fn wall_tangent(f: [P; 4], b: [P; 4], u: f64, t: f64, dt: f64) -> P {
+    let along = lerp(cubic_tangent(f[0], f[1], f[2], f[3], u), cubic_tangent(b[0], b[1], b[2], b[3], u), t);
+    let (front, back) = (split_cubic(f[0], f[1], f[2], f[3], u).0[3], split_cubic(b[0], b[1], b[2], b[3], u).0[3]);
+    (along.0 + dt * (back.0 - front.0), along.1 + dt * (back.1 - front.1))
+}
+
+/// The point at `t` of the cubic bezier `c`.
+pub(crate) fn cubic_point(c: [P; 4], t: f64) -> P {
+    let mt = 1.0 - t;
+    let (b0, b1, b2, b3) = (mt * mt * mt, 3.0 * mt * mt * t, 3.0 * mt * t * t, t * t * t);
+    (b0 * c[0].0 + b1 * c[1].0 + b2 * c[2].0 + b3 * c[3].0, b0 * c[0].1 + b1 * c[1].1 + b2 * c[2].1 + b3 * c[3].1)
+}
+
+/// The real roots of `a·x³ + b·x² + c·x + d`, in no particular order (those of the quadratic or
+/// the line when the leading coefficients vanish; none for a constant). A double root, where the
+/// curve only touches zero, may be missed.
+pub(crate) fn cubic_roots(a: f64, b: f64, c: f64, d: f64) -> [Option<f64>; 3] {
+    let mut roots = [None; 3];
+    let scale = a.abs().max(b.abs()).max(c.abs()).max(d.abs());
+    if !scale.is_finite() || scale <= 0.0 {
+        return roots;
+    }
+    let tiny = 1e-12 * scale;
+    if a.abs() <= tiny {
+        if b.abs() <= tiny {
+            if c.abs() > tiny {
+                roots[0] = Some(-d / c);
+            }
+            return roots;
+        }
+        let disc = c * c - 4.0 * b * d;
+        if disc >= 0.0 {
+            // The stable form: no subtraction of two nearly equal numbers.
+            let q = -0.5 * (c + disc.sqrt().copysign(c));
+            roots[0] = Some(q / b);
+            if q != 0.0 {
+                roots[1] = Some(d / q);
+            }
+        }
+        return roots;
+    }
+    // x = y - shift turns it into y³ + p·y + q.
+    let (b1, c1, d1) = (b / a, c / a, d / a);
+    let shift = b1 / 3.0;
+    let p = c1 - b1 * b1 / 3.0;
+    let q = 2.0 * b1 * b1 * b1 / 27.0 - b1 * c1 / 3.0 + d1;
+    let disc = q * q / 4.0 + p * p * p / 27.0;
+    if disc > 0.0 {
+        let root = disc.sqrt();
+        roots[0] = Some((-q / 2.0 + root).cbrt() + (-q / 2.0 - root).cbrt() - shift);
+    } else if p < 0.0 {
+        let r = 2.0 * (-p / 3.0).sqrt();
+        let phi = (3.0 * q / (p * r)).clamp(-1.0, 1.0).acos() / 3.0;
+        for (k, root) in roots.iter_mut().enumerate() {
+            *root = Some(r * (phi - 2.0 * std::f64::consts::PI * k as f64 / 3.0).cos() - shift);
+        }
+    } else {
+        roots[0] = Some(-shift);
+    }
+    // Dividing by a small `a` loses digits: two Newton steps on the polynomial as given.
+    for x in roots.iter_mut().flatten() {
+        for _ in 0..2 {
+            let (f, df) = (((a * *x + b) * *x + c) * *x + d, (3.0 * a * *x + 2.0 * b) * *x + c);
+            if df.abs() > tiny {
+                *x -= f / df;
+            }
+        }
+    }
+    roots
+}
+
+/// The cubic bezier from the first of `pts` to the last, leaving along `t0` and arriving against
+/// `t1` (unit vectors, each pointing into the curve from its end), that passes closest to the
+/// points in between: least squares on its two handle lengths, each point's place along the curve
+/// (by distance along the points at first) refined a few times. With it, how far the farthest
+/// point is from it, and which point that is.
+pub(crate) fn fit_cubic(pts: &[P], t0: P, t1: P) -> ([P; 4], f64, usize) {
+    let (Some(&p0), Some(&p3)) = (pts.first(), pts.last()) else { return ([(0.0, 0.0); 4], 0.0, 0) };
+    let dist = |a: P, b: P| (a.0 - b.0).hypot(a.1 - b.1);
+    let dot = |a: P, b: P| a.0 * b.0 + a.1 * b.1;
+    let mut ts: Vec<f64> = pts
+        .iter()
+        .scan((0.0, p0), |(len, prev), &p| {
+            *len += dist(*prev, p);
+            *prev = p;
+            Some(*len)
+        })
+        .collect();
+    let (chord, total) = (dist(p0, p3), ts.last().copied().unwrap_or(0.0));
+    if total < 1e-12 {
+        return ([p0, p0, p3, p3], 0.0, 0);
+    }
+    ts.iter_mut().for_each(|t| *t /= total);
+    let ctrl = |a0: f64, a1: f64| [p0, (p0.0 + t0.0 * a0, p0.1 + t0.1 * a0), (p3.0 + t1.0 * a1, p3.1 + t1.1 * a1), p3];
+    let mut best = (ctrl(chord / 3.0, chord / 3.0), f64::INFINITY, 0);
+    for _ in 0..4 {
+        let (mut c00, mut c01, mut c11, mut x0, mut x1) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        for (&p, &t) in pts.iter().zip(&ts) {
+            let mt = 1.0 - t;
+            let (b1, b2) = (3.0 * mt * mt * t, 3.0 * mt * t * t);
+            let (ends0, ends3) = (mt * mt * mt + b1, b2 + t * t * t);
+            let rest = (p.0 - ends0 * p0.0 - ends3 * p3.0, p.1 - ends0 * p0.1 - ends3 * p3.1);
+            let (a0, a1) = ((t0.0 * b1, t0.1 * b1), (t1.0 * b2, t1.1 * b2));
+            c00 += dot(a0, a0);
+            c01 += dot(a0, a1);
+            c11 += dot(a1, a1);
+            x0 += dot(a0, rest);
+            x1 += dot(a1, rest);
+        }
+        let det = c00 * c11 - c01 * c01;
+        let (a0, a1) = if det.abs() > 1e-12 { ((x0 * c11 - x1 * c01) / det, (c00 * x1 - c01 * x0) / det) } else { (0.0, 0.0) };
+        // A handle that would point backwards or vanish: a third of the chord instead.
+        let usable = |a: f64| if a.is_finite() && a > 1e-6 * chord { a } else { chord / 3.0 };
+        let c = ctrl(usable(a0), usable(a1));
+        let (mut err, mut worst) = (0.0, 0);
+        for (i, (&p, t)) in pts.iter().zip(ts.iter_mut()).enumerate() {
+            let at = cubic_point(c, *t);
+            let off = (at.0 - p.0, at.1 - p.1);
+            if off.0.hypot(off.1) > err {
+                (err, worst) = (off.0.hypot(off.1), i);
+            }
+            // One Newton step towards the place on the curve nearest to this point.
+            let d1 = cubic_tangent(c[0], c[1], c[2], c[3], *t);
+            let mt = 1.0 - *t;
+            let d2 = (
+                6.0 * mt * (c[2].0 - 2.0 * c[1].0 + c[0].0) + 6.0 * *t * (c[3].0 - 2.0 * c[2].0 + c[1].0),
+                6.0 * mt * (c[2].1 - 2.0 * c[1].1 + c[0].1) + 6.0 * *t * (c[3].1 - 2.0 * c[2].1 + c[1].1),
+            );
+            let den = dot(d1, d1) + dot(off, d2);
+            if den.abs() > 1e-12 {
+                *t = (*t - dot(off, d1) / den).clamp(0.0, 1.0);
+            }
+        }
+        if err < best.1 {
+            best = (c, err, worst);
+        }
+    }
+    best
+}
+
 /// The parameter values strictly inside `(0, 1)` where the cubic bezier `p0 p1 p2 p3`'s own
 /// tangent is exactly parallel to `offset`: the points where the swept band between the curve and
 /// its copy offset by `offset` must hand off from following the curve itself to following its

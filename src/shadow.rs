@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::faces::{Look, segment_bands};
+use crate::faces::{Look, depth_offsets, segment_bands};
 use crate::geom::*;
 use crate::output::*;
 
@@ -33,10 +33,11 @@ use crate::output::*;
 /// own solid material (very tightly overlapping letters), that overlap can read as transparent
 /// instead of solid. Ordinary side-by-side or touching lettering, where a counter sits well inside
 /// its own letter, is unaffected.
-pub(crate) fn shadow_object(objects: &[&Value], main_offset: P, shadow_offset: P, side_amt: f64) -> Option<OutItem> {
+pub(crate) fn shadow_object(objects: &[&Value], main_offset: P, shadow_offset: P, side_amt: f64, look: &Look) -> Option<OutItem> {
     let mut subpaths: Vec<(OutSubpath, bool)> = vec![];
     for (sp, is_outer) in objects.iter().flat_map(|o| subpaths_with_role(o)) {
-        let back = shift_subpath(&sp, main_offset);
+        // The same back face the extrusion ends on, optical correction included.
+        let back = shift_subpath_by(&sp, &depth_offsets(&sp, main_offset, look));
         let sign = signed_area(&back);
         // Bands are always solid (`true`), regardless of `is_outer`: see the doc comment above.
         subpaths.extend(bands_for_out_subpath(&back, shadow_offset).into_iter().map(|b| (wound_like(b, sign), true)));
@@ -105,6 +106,7 @@ pub(crate) fn bands_for_out_subpath(sp: &OutSubpath, offset: P) -> Vec<OutSubpat
                 (b.p[0], b.p[1]),
                 b.h_in.map(|h| (h[0], h[1])),
                 offset,
+                (offset, offset),
                 sign,
                 &Look::uniform(),
             ))

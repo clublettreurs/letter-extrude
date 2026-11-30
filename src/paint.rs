@@ -14,6 +14,24 @@ pub(crate) fn top_paint(obj: &Value) -> Value {
     json!({"type": "solid", "color": {"model": "gray", "k": 0.6}})
 }
 
+/// `paint` without its links to swatches: a solid paint's and a gradient's `swatch`, each gradient
+/// stop's `swatch` and `plates`, and the tints that go with them. The host draws a piece's paint
+/// that is linked to a global swatch in that swatch's current colour, which would undo the
+/// shading of a face, and refuses `plates` on a stop without a link. An object filter needs none
+/// of this: the host unlinks every paint a filter changes.
+pub(crate) fn unlinked(mut paint: Value) -> Value {
+    const LINKS: [&str; 3] = ["swatch", "tint", "plates"];
+    if let Some(p) = paint.as_object_mut() {
+        LINKS.iter().for_each(|k| drop(p.remove(*k)));
+    }
+    for stop in paint.pointer_mut("/gradient/stops").and_then(Value::as_array_mut).into_iter().flatten() {
+        if let Some(s) = stop.as_object_mut() {
+            LINKS.iter().for_each(|k| drop(s.remove(*k)));
+        }
+    }
+    paint
+}
+
 /// Every colour (an object with a `model`) inside `v`, moved `amt` of the way to black, in each
 /// colour's own model (mirrors the Desaturate example's colour walk). There is at most one paint
 /// per output object, so walking it as a `Value` costs nothing like the anchors do.

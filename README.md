@@ -94,6 +94,12 @@ Grab the latest compiled plug-in here — no build tools needed:
    run **Object › Plug-ins › Close Shade…**. A dialog with a live preview lets you adjust the
    parameters above before confirming.
 
+> **VectorCraft v0.25 compatibility note:** v0.3.2 is the version to use with VectorCraft v0.25,
+> whose new UI framework draws a slider beside every number field: the dialog no longer looks like
+> the screenshot above. To keep that dialog compact, v0.3.2 shortens the plug-in's description,
+> which VectorCraft shows above the fields. Adjust your settings, then click **OK** to generate the
+> close shade.
+
 ### Build from source
 
 ```sh
@@ -104,6 +110,10 @@ sh build.sh   # → dist/letter-extrude.wasm
 ```
 
 `cargo test` runs the plug-in's own unit tests natively (no `.wasm` build needed for that).
+
+`build.sh` builds without WebAssembly SIMD, which VectorCraft's plug-in host refuses (`unexpected
+SIMD opcode: 0xfd`). It also writes `dist/letter-extrude-live.wasm`, an experimental live-effect
+build (**Effect › Plug-ins › Close Shade Live**) that is not part of the releases yet.
 
 ### Support
 
@@ -206,6 +216,13 @@ Le plugin compilé, prêt à l'emploi — aucun outil de compilation nécessaire
    texte en tracés), puis lancez **Object › Plug-ins › Close Shade…**. Un dialogue avec
    aperçu en direct permet d'ajuster les paramètres ci-dessus avant de valider.
 
+> **Note de compatibilité VectorCraft v0.25 :** la v0.3.2 est la version à utiliser avec
+> VectorCraft v0.25, dont le nouveau framework d'interface affiche un curseur à côté de chaque
+> champ numérique : la fenêtre de paramètres ne ressemble plus à la capture ci-dessus. Pour que
+> cette fenêtre reste compacte, la v0.3.2 raccourcit la description du plugin, que VectorCraft
+> affiche au-dessus des champs. Réglez vos paramètres, puis cliquez sur **OK** pour générer le
+> rendu.
+
 ### Compiler depuis les sources
 
 ```sh
@@ -217,6 +234,11 @@ sh build.sh   # → dist/letter-extrude.wasm
 
 `cargo test` lance les tests unitaires du plugin nativement (pas besoin de compiler le `.wasm` pour
 ça).
+
+`build.sh` compile sans SIMD WebAssembly, que l'hôte de plugins de VectorCraft refuse (`unexpected
+SIMD opcode: 0xfd`). Il écrit aussi `dist/letter-extrude-live.wasm`, une version expérimentale en
+effet dynamique (**Effect › Plug-ins › Close Shade Live**) qui ne fait pas encore partie des
+releases.
 
 ### Soutenir le projet
 

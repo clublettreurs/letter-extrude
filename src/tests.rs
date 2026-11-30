@@ -77,7 +77,7 @@ fn a_reflex_notch_between_two_kept_edges_is_bridged() {
             {"p": [0.0, 0.0]}, {"p": [120.0, 0.0]}, {"p": [120.0, 250.0]},
             {"p": [330.0, 450.0]}, {"p": [280.0, 480.0]}, {"p": [120.0, 350.0]},
             {"p": [120.0, 480.0]}, {"p": [0.0, 480.0]}]}]}});
-    let out = run_json(&json!({"objects": [r]}), &json!({"angle": 225, "distance": 120, "sideShade": 35, "sideContrast": 30}));
+    let out = run_json(&json!({"objects": [r]}), &json!({"angle": 225, "depth": 120, "shade": 35, "shadeContrast": 30}));
     let objects = out["objects"].as_array().unwrap();
     // back + the usual 4 kept edges (stem's bottom and left, leg's inner and foot) + the
     // bridge over the stem's own hidden edge between the leg and the stem's bottom + the
@@ -107,7 +107,7 @@ fn a_band_further_along_the_offset_is_drawn_on_top_of_one_further_against_it() {
             {"p": [0.0, 0.0]}, {"p": [120.0, 0.0]}, {"p": [120.0, 250.0]},
             {"p": [330.0, 450.0]}, {"p": [280.0, 480.0]}, {"p": [120.0, 350.0]},
             {"p": [120.0, 480.0]}, {"p": [0.0, 480.0]}]}]}});
-    let out = run_json(&json!({"objects": [r]}), &json!({"angle": 225, "distance": 120, "sideShade": 35, "sideContrast": 30}));
+    let out = run_json(&json!({"objects": [r]}), &json!({"angle": 225, "depth": 120, "shade": 35, "shadeContrast": 30}));
     let objects = out["objects"].as_array().unwrap();
     let find_index = |p0: P, p1: P| {
         objects.iter().position(|o| {
@@ -130,7 +130,7 @@ fn a_band_further_along_the_offset_is_drawn_on_top_of_one_further_against_it() {
 /// an everyday long run of hidden edges, never bridging the latter.
 #[test]
 fn an_ordinary_hidden_run_is_not_bridged() {
-    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 225, "distance": 40}));
+    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 225, "depth": 40}));
     // back + 2 bands (South, West) + the front: unchanged from before this fix.
     assert_eq!(out["objects"].as_array().unwrap().len(), 4, "{out}");
 }
@@ -143,7 +143,7 @@ fn no_selection_is_an_error() {
 
 #[test]
 fn a_square_produces_a_back_copy_and_only_the_two_faces_the_extrusion_reveals() {
-    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 45, "distance": 40}));
+    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 45, "depth": 40}));
     let objects = out["objects"].as_array().unwrap();
     // back + 2 bands (only North/East are revealed at 45°, see face_family) + the front (kept by id).
     assert_eq!(objects.len(), 4, "{out}");
@@ -159,7 +159,7 @@ fn a_square_produces_a_back_copy_and_only_the_two_faces_the_extrusion_reveals() 
 fn the_back_copy_is_offset_by_angle_and_distance() {
     // Compass convention: 90° is due East, so every point's x grows by the distance and y is
     // unchanged.
-    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 90, "distance": 40}));
+    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 90, "depth": 40}));
     let back = &out["objects"][0];
     let anchors = back["path"]["subpaths"][0]["anchors"].as_array().unwrap();
     assert_eq!(anchors[0]["p"], json!([40.0, 0.0]));
@@ -181,7 +181,13 @@ fn the_compass_angle_wraps_at_360_and_matches_the_cardinal_points() {
 
 #[test]
 fn a_band_connects_the_front_edge_to_its_offset_copy() {
-    let bands = bands_for_subpath(&json!({"closed": true, "anchors": [{"p": [0.0, 0.0]}, {"p": [10.0, 0.0]}]}), (5.0, -5.0), 1.0, &Look::uniform());
+    let bands = bands_for_subpath(
+        &json!({"closed": true, "anchors": [{"p": [0.0, 0.0]}, {"p": [10.0, 0.0]}]}),
+        (5.0, -5.0),
+        1.0,
+        &Look::uniform(),
+        &Outline::default(),
+    );
     assert_eq!(bands.len(), 2, "a 2-anchor closed subpath has two edges (there and back)");
     let first = &bands[0].0.anchors;
     assert_eq!(first[0].p, [0.0, 0.0]);
@@ -208,7 +214,7 @@ fn a_curved_edge_with_no_tangent_crossing_stays_a_single_band() {
     let sp = json!({"closed": false, "anchors": [
         {"p": [0.0, 0.0], "out": [10.0, 0.0]},
         {"p": [20.0, 0.0], "in": [15.0, 0.0]}]});
-    let bands = bands_for_subpath(&sp, (0.0, -30.0), 1.0, &Look::uniform());
+    let bands = bands_for_subpath(&sp, (0.0, -30.0), 1.0, &Look::uniform(), &Outline::default());
     assert_eq!(bands.len(), 1, "{bands:?}");
     assert_eq!(bands[0].0.anchors[0].p, [0.0, 0.0]);
     assert_eq!(bands[0].0.anchors[0].out, Some([10.0, 0.0]), "the curve's own handle, kept exactly");
@@ -229,7 +235,7 @@ fn a_curve_that_turns_twice_relative_to_the_offset_splits_at_its_two_crossings()
     let sp = json!({"closed": false, "anchors": [
         {"p": [p0.0, p0.1], "out": [p1.0, p1.1]},
         {"p": [p3.0, p3.1], "in": [p2.0, p2.1]}]});
-    let bands = bands_for_subpath(&sp, offset, 1.0, &Look::uniform());
+    let bands = bands_for_subpath(&sp, offset, 1.0, &Look::uniform(), &Outline::default());
     assert_eq!(bands.len(), 3, "{bands:?}");
     assert_eq!(bands[0].0.anchors[0].p, [p0.0, p0.1], "the first band starts where the curve does");
     assert_eq!(bands[2].0.anchors[1].p, [p3.0, p3.1], "the last band ends where the curve does");
@@ -243,7 +249,7 @@ fn a_curve_that_turns_twice_relative_to_the_offset_splits_at_its_two_crossings()
 #[test]
 fn a_straight_edge_stays_a_single_band() {
     let sp = json!({"closed": false, "anchors": [{"p": [0.0, 0.0]}, {"p": [20.0, 0.0]}]});
-    assert_eq!(bands_for_subpath(&sp, (0.0, -30.0), 1.0, &Look::uniform()).len(), 1);
+    assert_eq!(bands_for_subpath(&sp, (0.0, -30.0), 1.0, &Look::uniform(), &Outline::default()).len(), 1);
 }
 
 #[test]
@@ -256,7 +262,7 @@ fn with_several_letters_every_depth_face_stays_below_every_front_face() {
     };
     // Two letters typed left to right, extruded towards the previous one (negative x): without
     // a global ordering, the second letter's depth would land on top of the first letter's face.
-    let out = run_json(&json!({"objects": [letter(1, 0.0), letter(2, 20.0)]}), &json!({"angle": 180, "distance": 15}));
+    let out = run_json(&json!({"objects": [letter(1, 0.0), letter(2, 20.0)]}), &json!({"angle": 180, "depth": 15}));
     let objects = out["objects"].as_array().unwrap();
     let front_ids: Vec<u64> = objects.iter().filter_map(|o| o.get("id")).filter_map(Value::as_u64).collect();
     assert_eq!(front_ids, [1, 2], "both front faces are kept, in their original order, last (on top)");
@@ -267,7 +273,7 @@ fn with_several_letters_every_depth_face_stays_below_every_front_face() {
 
 #[test]
 fn the_shadow_is_off_by_default() {
-    let out = run_json(&square(0.0, 0.0, 10.0, 10.0), &json!({"angle": 225, "distance": 10}));
+    let out = run_json(&square(0.0, 0.0, 10.0, 10.0), &json!({"angle": 225, "depth": 10}));
     // back + 2 bands (only South/West are revealed at 225deg) + the front, nothing extra.
     assert_eq!(out["objects"].as_array().unwrap().len(), 4);
 }
@@ -284,7 +290,7 @@ fn the_shadow_extrudes_the_back_face_again_and_merges_it_into_one_shape() {
     // shadow's own extrusion then sits a further 5 pt straight below that back face.
     let out = run_json(
         &json!({"objects": [letter(1, 0.0), letter(2, 20.0)]}),
-        &json!({"angle": 90, "distance": 15, "sideShade": 60, "shadow": true, "shadowAngle": 180, "shadowDistance": 5}),
+        &json!({"angle": 90, "depth": 15, "shade": 60, "dropShadow": true, "dropShadowAngle": 180, "dropShadowDistance": 5}),
     );
     let objects = out["objects"].as_array().unwrap();
     // One merged shadow, then both letters' depth and fronts (2 * (back + 4 bands + front)).
@@ -320,7 +326,8 @@ fn the_shadow_includes_counters_as_real_holes() {
     let hole = json!({"closed": true, "anchors": [{"p": [5.0, 5.0]}, {"p": [5.0, 15.0]}, {"p": [15.0, 15.0]}, {"p": [15.0, 5.0]}]});
     let obj = json!({"id": 1, "type": "path", "fillRule": "nonzero",
         "path": {"subpaths": [outer, hole]}});
-    let out = run_json(&json!({"objects": [obj]}), &json!({"angle": 90, "distance": 10, "shadow": true, "shadowAngle": 135, "shadowDistance": 5}));
+    let out =
+        run_json(&json!({"objects": [obj]}), &json!({"angle": 90, "depth": 10, "dropShadow": true, "dropShadowAngle": 135, "dropShadowDistance": 5}));
     let subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     // Outer: 4 bands + its own back face + the (kept position) back face = 6; same for the
     // counter, extruded into the shadow exactly like the outer: 12 total, not 6.
@@ -360,7 +367,7 @@ fn a_counters_connecting_bands_are_solid_not_a_see_through_tunnel() {
     let (angle, distance, shadow_angle, shadow_distance) = (90.0, 10.0, 135.0, 5.0);
     let out = run_json(
         &json!({"objects": [obj]}),
-        &json!({"angle": angle, "distance": distance, "shadow": true, "shadowAngle": shadow_angle, "shadowDistance": shadow_distance}),
+        &json!({"angle": angle, "depth": distance, "dropShadow": true, "dropShadowAngle": shadow_angle, "dropShadowDistance": shadow_distance}),
     );
     let subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     let area_of = |sp: &Value| -> f64 {
@@ -418,7 +425,8 @@ fn a_same_winding_counter_still_stays_transparent() {
     let hole = json!({"closed": true, "anchors": [{"p": [5.0, 5.0]}, {"p": [15.0, 5.0]}, {"p": [15.0, 15.0]}, {"p": [5.0, 15.0]}]});
     let obj = json!({"id": 1, "type": "path", "fillRule": "evenodd",
         "path": {"subpaths": [outer, hole]}});
-    let out = run_json(&json!({"objects": [obj]}), &json!({"angle": 90, "distance": 10, "shadow": true, "shadowAngle": 135, "shadowDistance": 5}));
+    let out =
+        run_json(&json!({"objects": [obj]}), &json!({"angle": 90, "depth": 10, "dropShadow": true, "dropShadowAngle": 135, "dropShadowDistance": 5}));
     let subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     assert_eq!(subpaths.len(), 12, "the counter must still cast its own shadow pieces: {subpaths:?}");
     let area_of = |sp: &Value| -> f64 {
@@ -453,7 +461,7 @@ fn the_shadow_merges_overlapping_letters_without_seams() {
     // The second letter starts well inside the first one: their footprints overlap.
     let out = run_json(
         &json!({"objects": [letter(1, 0.0), letter(2, 10.0)]}),
-        &json!({"angle": 90, "distance": 10, "shadow": true, "shadowAngle": 135, "shadowDistance": 5}),
+        &json!({"angle": 90, "depth": 10, "dropShadow": true, "dropShadowAngle": 135, "dropShadowDistance": 5}),
     );
     let subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     assert_eq!(subpaths.len(), 12, "6 pieces per overlapping letter, none dropped: {subpaths:?}");
@@ -485,7 +493,7 @@ fn the_shadow_merges_every_letters_subpaths_without_dropping_any() {
     let with_counter = json!({"id": 2, "type": "compound", "fillRule": "nonzero", "path": {"subpaths": [outer, hole]}});
     let out = run_json(
         &json!({"objects": [plain, with_counter]}),
-        &json!({"angle": 90, "distance": 10, "shadow": true, "shadowAngle": 135, "shadowDistance": 5}),
+        &json!({"angle": 90, "depth": 10, "dropShadow": true, "dropShadowAngle": 135, "dropShadowDistance": 5}),
     );
     let subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     // The plain letter: 6 pieces, same as always; the one with a counter: 12, same as the
@@ -503,8 +511,10 @@ fn every_subpath_of_the_shadow_winds_the_same_way() {
             "path": {"subpaths": [{"closed": true, "anchors": [
                 {"p": [x, 0.0]}, {"p": [x + 10.0, 0.0]}, {"p": [x + 10.0, 10.0]}, {"p": [x, 10.0]}]}]}})
     };
-    let out =
-        run_json(&json!({"objects": [letter(0.0)]}), &json!({"angle": 45, "distance": 15, "shadow": true, "shadowAngle": 225, "shadowDistance": 10}));
+    let out = run_json(
+        &json!({"objects": [letter(0.0)]}),
+        &json!({"angle": 45, "depth": 15, "dropShadow": true, "dropShadowAngle": 225, "dropShadowDistance": 10}),
+    );
     let shadow_subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     let area_of = |sp: &Value| -> f64 {
         let anchors = sp["anchors"].as_array().unwrap();
@@ -530,7 +540,8 @@ fn a_concave_letterform_still_winds_consistently() {
         "path": {"subpaths": [{"closed": true, "anchors": [
             {"p": [0.0, 0.0]}, {"p": [10.0, 0.0]}, {"p": [10.0, 30.0]}, {"p": [40.0, 30.0]},
             {"p": [40.0, 40.0]}, {"p": [0.0, 40.0]}]}]}});
-    let out = run_json(&json!({"objects": [l]}), &json!({"angle": 45, "distance": 15, "shadow": true, "shadowAngle": 225, "shadowDistance": 12}));
+    let out =
+        run_json(&json!({"objects": [l]}), &json!({"angle": 45, "depth": 15, "dropShadow": true, "dropShadowAngle": 225, "dropShadowDistance": 12}));
     let subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     let area_of = |sp: &Value| -> f64 {
         let anchors = sp["anchors"].as_array().unwrap();
@@ -554,7 +565,10 @@ fn an_open_subpath_still_casts_a_shadow() {
     let open = json!({"id": 1, "type": "path", "fillRule": "nonzero",
         "path": {"subpaths": [{"closed": false, "anchors": [
             {"p": [0.0, 0.0]}, {"p": [10.0, 0.0]}, {"p": [10.0, 10.0]}]}]}});
-    let out = run_json(&json!({"objects": [open]}), &json!({"angle": 90, "distance": 10, "shadow": true, "shadowAngle": 180, "shadowDistance": 5}));
+    let out = run_json(
+        &json!({"objects": [open]}),
+        &json!({"angle": 90, "depth": 10, "dropShadow": true, "dropShadowAngle": 180, "dropShadowDistance": 5}),
+    );
     let subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     // 2 segments (open, so no closing edge) = 2 bands, plus its own back face and the back
     // face itself.
@@ -566,7 +580,7 @@ fn side_shade_is_clamped_between_0_and_100_percent() {
     let no_paint = |side_shade| {
         let obj = json!({"id": 1, "type": "path", "fillRule": "nonzero",
             "path": {"subpaths": [{"closed": true, "anchors": [{"p": [0.0,0.0]},{"p": [10.0,0.0]},{"p": [10.0,10.0]},{"p": [0.0,10.0]}]}]}});
-        run_json(&json!({"objects": [obj]}), &json!({"angle": 90, "distance": 10, "sideShade": side_shade}))
+        run_json(&json!({"objects": [obj]}), &json!({"angle": 90, "depth": 10, "shade": side_shade}))
     };
     // No fill or stroke: the neutral grey fallback (k: 0.6) is the base colour `darken` shades
     // from. Below 0% or above 100%, sideShade clamps to that range instead of pushing the
@@ -592,7 +606,7 @@ fn darken_pushes_every_colour_model_towards_black_without_touching_structure() {
 fn with_no_paint_a_neutral_grey_is_used() {
     let obj = json!({"id": 1, "type": "path", "fillRule": "nonzero",
         "path": {"subpaths": [{"closed": true, "anchors": [{"p": [0.0,0.0]},{"p": [10.0,0.0]},{"p": [10.0,10.0]},{"p": [0.0,10.0]}]}]}});
-    let out = run_json(&json!({"objects": [obj]}), &json!({"angle": 45, "distance": 10}));
+    let out = run_json(&json!({"objects": [obj]}), &json!({"angle": 45, "depth": 10}));
     assert_eq!(out["objects"][0]["fills"][0]["color"]["model"], "gray");
 }
 
@@ -620,7 +634,7 @@ fn letter_o(cx: f64, cy: f64) -> Value {
 /// few milliseconds, native.
 #[test]
 fn a_curvy_compound_letter_stays_well_inside_the_instruction_budget() {
-    let bytes = run(&json!({"objects": [letter_o(100.0, 100.0)]}), &json!({"angle": 45, "distance": 40, "sideShade": 35}));
+    let bytes = run(&json!({"objects": [letter_o(100.0, 100.0)]}), &json!({"angle": 45, "depth": 40, "shade": 35}));
     let out: Value = serde_json::from_slice(&bytes).unwrap();
     assert!(out.get("error").is_none(), "{out}");
     // Only the North/East faces are revealed at 45deg. The old implementation split each
@@ -664,7 +678,7 @@ fn a_curved_counters_connecting_bands_are_solid_not_a_see_through_tunnel() {
     let (angle, distance, shadow_angle, shadow_distance) = (90.0, 10.0, 135.0, 5.0);
     let out = run_json(
         &json!({"objects": [obj]}),
-        &json!({"angle": angle, "distance": distance, "shadow": true, "shadowAngle": shadow_angle, "shadowDistance": shadow_distance}),
+        &json!({"angle": angle, "depth": distance, "dropShadow": true, "dropShadowAngle": shadow_angle, "dropShadowDistance": shadow_distance}),
     );
     let subpaths = out["objects"][0]["path"]["subpaths"].as_array().unwrap();
     let area_of = |sp: &Value| -> f64 {
@@ -722,7 +736,7 @@ fn a_long_selection_of_curvy_letters_still_fits_the_instruction_budget() {
             o
         })
         .collect();
-    let bytes = run(&json!({"objects": objects}), &json!({"angle": 45, "distance": 40, "sideShade": 35}));
+    let bytes = run(&json!({"objects": objects}), &json!({"angle": 45, "depth": 40, "shade": 35}));
     let out: Value = serde_json::from_slice(&bytes).unwrap();
     assert!(out.get("error").is_none(), "{out}");
     // Each of the 40 letters produces the same fixed count as a single one above: the total
@@ -743,7 +757,7 @@ fn a_long_selection_still_fits_the_budget_with_the_shadow_on_too() {
         .collect();
     let bytes = run(
         &json!({"objects": objects}),
-        &json!({"angle": 45, "distance": 40, "sideShade": 35, "shadow": true, "shadowAngle": 180, "shadowDistance": 20}),
+        &json!({"angle": 45, "depth": 40, "shade": 35, "dropShadow": true, "dropShadowAngle": 180, "dropShadowDistance": 20}),
     );
     let out: Value = serde_json::from_slice(&bytes).unwrap();
     assert!(out.get("error").is_none(), "{out}");
@@ -770,7 +784,7 @@ fn an_exact_cardinal_angle_needs_only_one_face() {
 /// dropped entirely, regardless of which way the square happens to be wound.
 #[test]
 fn only_the_two_faces_the_extrusion_reveals_are_kept_and_toned() {
-    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 225, "distance": 40, "sideShade": 35, "sideContrast": 30}));
+    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 225, "depth": 40, "shade": 35, "shadeContrast": 30}));
     let objects = out["objects"].as_array().unwrap();
     // back + 2 bands (only South/West are revealed at 225deg) + the front.
     assert_eq!(objects.len(), 4, "{out}");
@@ -792,7 +806,7 @@ fn only_the_two_faces_the_extrusion_reveals_are_kept_and_toned() {
 /// `sideShade` tone, exactly as before this feature existed.
 #[test]
 fn a_cardinal_angle_keeps_a_single_uniform_tone() {
-    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 90, "distance": 40, "sideShade": 35, "sideContrast": 30}));
+    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 90, "depth": 40, "shade": 35, "shadeContrast": 30}));
     let bands = &out["objects"].as_array().unwrap()[1..5];
     for band in bands {
         assert_eq!(band["fills"][0]["color"]["r"], json!(0.65), "{band}");
@@ -808,11 +822,11 @@ fn a_cardinal_angle_keeps_a_single_uniform_tone() {
 fn the_dark_tone_sits_on_whichever_visible_face_is_nearest_the_shadow() {
     let bottom_right_shadow = run_json(
         &square(0.0, 0.0, 100.0, 100.0),
-        &json!({"angle": 135, "distance": 40, "sideShade": 35, "sideContrast": 30, "shadow": true, "shadowAngle": 160, "shadowDistance": 20}),
+        &json!({"angle": 135, "depth": 40, "shade": 35, "shadeContrast": 30, "dropShadow": true, "dropShadowAngle": 160, "dropShadowDistance": 20}),
     );
     let top_right_shadow = run_json(
         &square(0.0, 0.0, 100.0, 100.0),
-        &json!({"angle": 135, "distance": 40, "sideShade": 35, "sideContrast": 30, "shadow": true, "shadowAngle": 20, "shadowDistance": 20}),
+        &json!({"angle": 135, "depth": 40, "shade": 35, "shadeContrast": 30, "dropShadow": true, "dropShadowAngle": 20, "dropShadowDistance": 20}),
     );
     let is_horizontal = |band: &Value| {
         let a = &band["path"]["subpaths"][0]["anchors"];
@@ -835,7 +849,7 @@ fn the_dark_tone_sits_on_whichever_visible_face_is_nearest_the_shadow() {
 /// extrusion reveals one -- the usual "lit from above" assumption for plain lettering.
 #[test]
 fn with_no_shadow_the_bottom_face_defaults_to_dark() {
-    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 135, "distance": 40, "sideShade": 35, "sideContrast": 30}));
+    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 135, "depth": 40, "shade": 35, "shadeContrast": 30}));
     let is_horizontal = |band: &Value| {
         let a = &band["path"]["subpaths"][0]["anchors"];
         (a[0]["p"][1].as_f64().unwrap() - a[1]["p"][1].as_f64().unwrap()).abs() < 1e-9
@@ -852,7 +866,7 @@ fn with_no_shadow_the_bottom_face_defaults_to_dark() {
 /// falls on the SIDE face instead, not on whichever happens to be `d1`.
 #[test]
 fn with_no_shadow_and_an_upward_extrusion_the_side_face_defaults_to_dark() {
-    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 45, "distance": 40, "sideShade": 35, "sideContrast": 30}));
+    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({"angle": 45, "depth": 40, "shade": 35, "shadeContrast": 30}));
     let is_horizontal = |band: &Value| {
         let a = &band["path"]["subpaths"][0]["anchors"];
         (a[0]["p"][1].as_f64().unwrap() - a[1]["p"][1].as_f64().unwrap()).abs() < 1e-9
@@ -875,7 +889,16 @@ fn with_no_shadow_and_an_upward_extrusion_the_side_face_defaults_to_dark() {
 fn a_curved_edge_also_splits_at_the_tone_and_visibility_boundaries_and_drops_hidden_pieces() {
     let (p0, p1, p2, p3) = ((0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0));
     let angle = 60.0;
-    let bands = segment_bands(p0, Some(p1), p3, Some(p2), compass_offset(angle, 10.0), 1.0, &Look::new(angle, None));
+    let bands = segment_bands(
+        p0,
+        Some(p1),
+        p3,
+        Some(p2),
+        compass_offset(angle, 10.0),
+        (compass_offset(angle, 10.0), compass_offset(angle, 10.0)),
+        1.0,
+        &Look::new(angle, None),
+    );
     assert!(bands.len() < 4, "at least one of the (up to 4) pieces must be dropped as not visible: {bands:?}");
 }
 
@@ -912,7 +935,7 @@ fn a_counter_still_gets_its_own_two_revealed_faces_not_pruned_entirely() {
     let obj = json!({"id": 1, "type": "compound", "fillRule": "nonzero",
         "fills": [{"type": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}}],
         "path": {"subpaths": [outer, hole]}});
-    let out = run_json(&json!({"objects": [obj]}), &json!({"angle": 225, "distance": 40}));
+    let out = run_json(&json!({"objects": [obj]}), &json!({"angle": 225, "depth": 40}));
     let objects = out["objects"].as_array().unwrap();
     // back (compound, outer+hole) + 2 outer bands + 2 hole bands + the front.
     assert_eq!(objects.len(), 6, "{out}");
@@ -937,7 +960,7 @@ fn a_westward_extrusion_keeps_each_letter_behind_the_one_typed_before_it() {
             "path": {"subpaths": [{"closed": true, "anchors": [
                 {"p": [x, 0.0]}, {"p": [x + 10.0, 0.0]}, {"p": [x + 10.0, 10.0]}, {"p": [x, 10.0]}]}]}})
     };
-    let out = run_json(&json!({"objects": [letter(1, 0.0), letter(2, 10.0), letter(3, 20.0)]}), &json!({"angle": 225, "distance": 15}));
+    let out = run_json(&json!({"objects": [letter(1, 0.0), letter(2, 10.0), letter(3, 20.0)]}), &json!({"angle": 225, "depth": 15}));
     let objects = out["objects"].as_array().unwrap();
     // A back face or band (never a kept front, which only ever serializes its own "id").
     let is_new = |o: &Value| o.get("id").is_none();
@@ -984,7 +1007,7 @@ fn an_eastward_extrusion_keeps_the_original_typing_order() {
             "path": {"subpaths": [{"closed": true, "anchors": [
                 {"p": [x, 0.0]}, {"p": [x + 10.0, 0.0]}, {"p": [x + 10.0, 10.0]}, {"p": [x, 10.0]}]}]}})
     };
-    let out = run_json(&json!({"objects": [letter(1, 0.0), letter(2, 10.0)]}), &json!({"angle": 45, "distance": 15}));
+    let out = run_json(&json!({"objects": [letter(1, 0.0), letter(2, 10.0)]}), &json!({"angle": 45, "depth": 15}));
     let objects = out["objects"].as_array().unwrap();
     let is_new = |o: &Value| o.get("id").is_none();
     let top_of = |x0: f64| {
@@ -1028,23 +1051,23 @@ fn the_tone_boundary_follows_the_shadow() {
     assert_eq!(tone_split(180.0, 270.0, Some(20.0)), 225.0, "290° and 110° both lie outside South..West");
 }
 
-/// A "T" extruded towards the South-East with its shadow at 160°: the bar casts a shade line on
-/// the stem's lit East face, from the inner corner (55, 20) to the stem's back edge. Hand-worked:
-/// offset (28.28, 28.28), shadow direction (0.342, 0.940), in the band's own coordinates the
-/// shadow is 0.00747 along the edge and 0.01209 in depth, so it reaches the back edge (x = 83.28)
-/// at y = 20 + 0.940 / 0.01209 = 97.7.
+/// A "T" with the default settings (extrusion 225°, distance 40, shadow 115° / 50): the left half
+/// of the bar casts its ground shadow onto the stem's lit West face. Hand-worked: offset
+/// (-28.28, 28.28), shadow (45.32, 21.13). The bar's back underside runs left from the corner's
+/// back copy (111.72, 108.28); its shadow, swept 21.13 down, covers the stem's back edge from
+/// there down to y = 129.41, and the shade line climbs from that point to the corner (140, 80).
 #[test]
-fn a_concave_corner_casts_a_shade_line_on_the_lit_face_next_to_it() {
+fn an_inside_corner_casts_a_shade_triangle_on_the_lit_face_next_to_it() {
     let t = |shadow: bool| {
-        let anchors: Vec<Value> = [(0.0, 0.0), (90.0, 0.0), (90.0, 20.0), (55.0, 20.0), (55.0, 100.0), (35.0, 100.0), (35.0, 20.0), (0.0, 20.0)]
-            .iter()
-            .map(|(x, y)| json!({"p": [x, y]}))
-            .collect();
+        let anchors: Vec<Value> =
+            [(80.0, 40.0), (240.0, 40.0), (240.0, 80.0), (180.0, 80.0), (180.0, 240.0), (140.0, 240.0), (140.0, 80.0), (80.0, 80.0)]
+                .iter()
+                .map(|(x, y)| json!({"p": [x, y]}))
+                .collect();
         let doc = json!({"objects": [{"id": 1, "type": "path", "fillRule": "nonzero",
             "fills": [{"type": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}}],
             "path": {"subpaths": [{"closed": true, "anchors": anchors}]}}]});
-        let params = json!({"angle": 135, "distance": 40, "sideShade": 35, "sideContrast": 30, "shadow": shadow, "shadowAngle": 160});
-        serde_json::from_slice::<Value>(&run(&doc, &params)).unwrap()
+        serde_json::from_slice::<Value>(&run(&doc, &json!({"dropShadow": shadow, "shade": 35}))).unwrap()
     };
     let triangles = |out: &Value| -> Vec<Value> {
         out["objects"]
@@ -1055,7 +1078,7 @@ fn a_concave_corner_casts_a_shade_line_on_the_lit_face_next_to_it() {
             .cloned()
             .collect()
     };
-    assert!(triangles(&t(false)).is_empty(), "no shade line without a shadow");
+    assert!(triangles(&t(false)).is_empty(), "no shade triangle without a shadow");
     let out = t(true);
     let tri = triangles(&out);
     assert_eq!(tri.len(), 1, "{out}");
@@ -1065,10 +1088,369 @@ fn a_concave_corner_casts_a_shade_line_on_the_lit_face_next_to_it() {
         .iter()
         .map(|a| (a["p"][0].as_f64().unwrap(), a["p"][1].as_f64().unwrap()))
         .collect();
-    let near = |p: (f64, f64), q: (f64, f64)| (p.0 - q.0).abs() < 0.05 && (p.1 - q.1).abs() < 0.05;
-    let o = 40.0 * std::f64::consts::FRAC_1_SQRT_2;
-    for expected in [(55.0, 20.0), (55.0 + o, 97.7), (55.0 + o, 20.0 + o)] {
+    let near = |p: (f64, f64), q: (f64, f64)| (p.0 - q.0).abs() < 0.01 && (p.1 - q.1).abs() < 0.01;
+    for expected in [(140.0, 80.0), (111.716, 108.284), (111.716, 129.415)] {
         assert!(pts.iter().any(|&p| near(p, expected)), "{expected:?} missing from {pts:?}");
     }
+    // Default sideShade 35 and sideContrast 30: the dark tone is 50% towards black.
     assert!((tri[0]["fills"][0]["color"]["r"].as_f64().unwrap() - 0.5).abs() < 1e-9, "the shaded part takes the dark tone");
+}
+
+/// A "V" with the default settings: the left arm shades the lit inner wall of the notch, (70, 100)
+/// → (100, 0), along a diagonal. Checked independently: from the middle of each shaded piece, the
+/// segment back up towards the light (to the front face's level) must cross the letter's outline.
+#[test]
+fn a_diagonal_shades_the_lit_face_across_from_it() {
+    let outline = [(0.0, 0.0), (40.0, 0.0), (70.0, 100.0), (100.0, 0.0), (140.0, 0.0), (90.0, 160.0), (50.0, 160.0)];
+    let anchors: Vec<Value> = outline.iter().map(|(x, y)| json!({"p": [x, y]})).collect();
+    let doc = json!({"objects": [{"id": 1, "type": "path", "fillRule": "nonzero",
+        "fills": [{"type": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}}],
+        "path": {"subpaths": [{"closed": true, "anchors": anchors}]}}]});
+    let out: Value = serde_json::from_slice(&run(&doc, &json!({"dropShadow": true, "shade": 35}))).unwrap();
+    let (v, w) = ((70.0, 100.0), (100.0, 0.0));
+    let (e, o, s) = ((w.0 - v.0, w.1 - v.1), compass_offset(225.0, 40.0), compass_offset(115.0, 50.0));
+    // Wall coordinates (along the edge, down the depth) of a point.
+    let wall = |p: (f64, f64)| {
+        let r = (p.0 - v.0, p.1 - v.1);
+        (cross(r, o) / cross(e, o), cross(e, r) / cross(e, o))
+    };
+    let edges: Vec<((f64, f64), (f64, f64))> = (0..outline.len()).map(|i| (outline[i], outline[(i + 1) % outline.len()])).collect();
+    let crosses = |a: (f64, f64), b: (f64, f64)| {
+        edges.iter().filter(|&&edge| edge != (v, w)).any(|&(c, d)| {
+            let (r, q) = ((b.0 - a.0, b.1 - a.1), (d.0 - c.0, d.1 - c.1));
+            let den = cross(r, q);
+            let ca = (c.0 - a.0, c.1 - a.1);
+            den.abs() > 1e-12 && (0.0..=1.0).contains(&(cross(ca, q) / den)) && (0.0..=1.0).contains(&(cross(ca, r) / den))
+        })
+    };
+    let mut shaded = 0;
+    for obj in out["objects"].as_array().unwrap() {
+        let Some(pts) = obj["path"]["subpaths"][0]["anchors"].as_array() else { continue };
+        let pts: Vec<(f64, f64)> = pts.iter().map(|a| (a["p"][0].as_f64().unwrap(), a["p"][1].as_f64().unwrap())).collect();
+        let on_wall = pts.iter().map(|&p| wall(p)).all(|(a, t)| (-1e-6..=1.0 + 1e-6).contains(&a) && (-1e-6..=1.0 + 1e-6).contains(&t));
+        let dark = obj["fills"][0]["color"]["r"].as_f64().is_some_and(|r| (r - 0.5).abs() < 1e-9);
+        if pts.len() < 3 || !on_wall || !dark || obj.get("id").is_some() {
+            continue;
+        }
+        shaded += 1;
+        let n = pts.len() as f64;
+        let (a, t) = wall((pts.iter().map(|p| p.0).sum::<f64>() / n, pts.iter().map(|p| p.1).sum::<f64>() / n));
+        let front = (v.0 + e.0 * a, v.1 + e.1 * a);
+        assert!(crosses(front, (front.0 - s.0 * t, front.1 - s.1 * t)), "shaded piece {pts:?} sees the light");
+    }
+    assert!(shaded >= 1, "the left arm must shade the notch's lit wall: {out}");
+}
+
+/// An "O" with the default settings: the far side of its counter shades the lit inner wall. The
+/// shade line on that curved wall is one bezier between two points: one on the front edge, right
+/// at the terminator (no lit sliver between the dark tone and the shade), the other where the
+/// shade reaches the back edge. The shaded piece is closed along the back edge: three anchors.
+#[test]
+fn a_curved_lit_face_gets_a_curved_shade_line() {
+    let o = |cx: f64, cy: f64, r: f64, reverse: bool| {
+        let k = r * 0.5523;
+        let mut pts = vec![
+            json!({"p": [cx, cy - r], "in": [cx - k, cy - r], "out": [cx + k, cy - r]}),
+            json!({"p": [cx + r, cy], "in": [cx + r, cy - k], "out": [cx + r, cy + k]}),
+            json!({"p": [cx, cy + r], "in": [cx + k, cy + r], "out": [cx - k, cy + r]}),
+            json!({"p": [cx - r, cy], "in": [cx - r, cy + k], "out": [cx - r, cy - k]}),
+        ];
+        if reverse {
+            pts.reverse();
+            for a in &mut pts {
+                let (i, o) = (a["in"].clone(), a["out"].clone());
+                a["in"] = o;
+                a["out"] = i;
+            }
+        }
+        json!({"closed": true, "anchors": pts})
+    };
+    let doc = json!({"objects": [{"id": 1, "type": "compound", "fillRule": "nonzero",
+        "fills": [{"type": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}}],
+        "path": {"subpaths": [o(120.0, 150.0, 100.0, false), o(120.0, 150.0, 55.0, true)]}}]});
+    let out: Value = serde_json::from_slice(&run(&doc, &json!({"dropShadow": true, "shade": 35}))).unwrap();
+    let (front, back) = ((120.0, 150.0), add((120.0, 150.0), compass_offset(225.0, 40.0)));
+    // How many of `anchors` are on the counter (radius 55) around `centre`.
+    let on = |anchors: &[Value], centre: P| {
+        anchors
+            .iter()
+            .filter(|a| ((a["p"][0].as_f64().unwrap() - centre.0).hypot(a["p"][1].as_f64().unwrap() - centre.1) - 55.0).abs() < 0.05)
+            .count()
+    };
+    let curved_shade = out["objects"].as_array().unwrap().iter().any(|obj| {
+        let Some(anchors) = obj["path"]["subpaths"][0]["anchors"].as_array() else { return false };
+        let dark = obj["fills"][0]["color"]["r"].as_f64().is_some_and(|r| (r - 0.5).abs() < 1e-9);
+        // Two curves (the shade line and the back edge) and one straight side: four handles.
+        let handles = anchors.iter().map(|a| usize::from(a.get("in").is_some()) + usize::from(a.get("out").is_some())).sum::<usize>();
+        dark && anchors.len() == 3 && on(anchors, front) == 1 && on(anchors, back) == 2 && handles == 4
+    });
+    assert!(curved_shade, "{out}");
+}
+
+/// Optical correction on a "/" stroke at 225°: its visible left diagonal, (0, 200) → (100, 0),
+/// shows only 40 × 0.316 = 12.6 of depth across it, where the stems show 40 × 0.707 = 28.3. At
+/// 100% its back edge goes √5 = 2.236 times deeper, which makes its band exactly as thick as a
+/// stem's, and its two back corners slide along the base's and the top's own back edges, which
+/// stay at the plain depth: (0, 200) ends at (-φ·28.28, 228.28), (100, 0) at (100 - φ·28.28,
+/// 28.28) (φ = (1 + √5) / 2). The hidden right diagonal runs the same way, so its corners slide
+/// the same. Off, or at 0%, nothing changes.
+#[test]
+fn optical_correction_evens_out_a_diagonals_apparent_depth() {
+    let stroke = json!({"objects": [{"id": 1, "type": "path", "fillRule": "nonzero",
+        "fills": [{"type": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}}],
+        "path": {"subpaths": [{"closed": true, "anchors": [{"p": [0.0, 200.0]}, {"p": [100.0, 0.0]}, {"p": [140.0, 0.0]}, {"p": [40.0, 200.0]}]}]}}]});
+    let back = |params: Value| -> Vec<(f64, f64)> {
+        let out: Value = serde_json::from_slice(&run(&stroke, &params)).unwrap();
+        out["objects"][0]["path"]["subpaths"][0]["anchors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| (a["p"][0].as_f64().unwrap(), a["p"][1].as_f64().unwrap()))
+            .collect()
+    };
+    let o = 40.0 * std::f64::consts::FRAC_1_SQRT_2;
+    let plain = vec![(-o, 200.0 + o), (100.0 - o, o), (140.0 - o, o), (40.0 - o, 200.0 + o)];
+    let near =
+        |a: &[(f64, f64)], b: &[(f64, f64)]| a.len() == b.len() && a.iter().zip(b).all(|(p, q)| (p.0 - q.0).abs() < 1e-6 && (p.1 - q.1).abs() < 1e-6);
+    assert!(near(&back(json!({"angle": 225, "depth": 40})), &plain));
+    assert!(near(&back(json!({"angle": 225, "depth": 40, "opticalCorrection": true, "opticalAmount": 0})), &plain));
+    assert!(near(&back(json!({"angle": 225, "depth": 40, "opticalCorrection": false, "opticalAmount": 100})), &plain));
+    let f = 5f64.sqrt();
+    let phi = (1.0 + f) / 2.0;
+    let corrected = vec![(-phi * o, 200.0 + o), (100.0 - phi * o, o), (140.0 - phi * o, o), (40.0 - phi * o, 200.0 + o)];
+    assert!(near(&back(json!({"angle": 225, "depth": 40, "opticalCorrection": true, "opticalAmount": 100})), &corrected));
+    // Its band is now exactly as thick, across the edge, as a stem's.
+    let (e, d) = ((100.0_f64, -200.0_f64), (-o * f, o * f));
+    assert!((cross(e, d).abs() / e.0.hypot(e.1) - o).abs() < 1e-6);
+}
+
+/// The default close shade is clearly darker than the letter: 55% towards black, its two sides at
+/// 40% and 70%.
+#[test]
+fn the_default_shade_is_well_apart_from_the_letter() {
+    let out = run_json(&square(0.0, 0.0, 100.0, 100.0), &json!({}));
+    let mut reds: Vec<f64> = out["objects"].as_array().unwrap()[1..3].iter().map(|b| b["fills"][0]["color"]["r"].as_f64().unwrap()).collect();
+    reds.sort_by(f64::total_cmp);
+    assert!((reds[0] - 0.3).abs() < 1e-9 && (reds[1] - 0.6).abs() < 1e-9, "{reds:?}");
+}
+
+/// The shade line on a curved wall follows the wall's own curvature. On the hollow wall of a
+/// round counter (radius 50), under a light from the right, the exact answer is known: the ray
+/// from a point `f` of the front edge meets the straight edge at `x = 0` after `-f.x` (before it
+/// leaves the counter, after `-2·f.x`), so the shade starts `-f.x / 45` of the way down the wall,
+/// and reaches the back edge under `f.x = -45`. The shade line is one bezier from the start of the
+/// front edge to that point of the back edge. Every point of each piece's outline, between the
+/// anchors too, must be on the wall and on the right side of the exact line, within the 1% of the
+/// depth a bezier may be off by: the shaded piece below it, the lit one above.
+#[test]
+fn a_shade_line_follows_the_curved_wall_it_falls_on() {
+    const TOL: f64 = 0.01;
+    let (r, k) = (50.0, 50.0 * 0.5522847498);
+    let (o, shadow, sign) = ((24.0, -18.0), (-45.0, 0.0), -1.0);
+    let q = [(0.0, r), (-k, r), (-r, k), (-r, 0.0)];
+    // The straight edge, walked downwards: with this winding its outward side faces left, away
+    // from the light.
+    let caster = [[(0.0, -80.0), (0.0, -80.0 + 160.0 / 3.0), (0.0, 80.0 - 160.0 / 3.0), (0.0, 80.0)]];
+    let pieces = shade_curve(q, q.map(|p| add(p, o)), shadow, sign, &caster).unwrap();
+    let near = |a: [f64; 2], b: P| (a[0] - b.0).hypot(a[1] - b.1) < 0.05;
+    let shaded: Vec<&OutSubpath> = pieces.iter().filter(|(_, tone)| *tone == Some(true)).map(|(sp, _)| sp).collect();
+    let [shade] = shaded.as_slice() else { panic!("one shaded piece: {pieces:?}") };
+    let [start, end, corner] = shade.anchors.as_slice() else { panic!("three anchors: {shade:?}") };
+    let under = (-45.0, (r * r - 45.0 * 45.0_f64).sqrt());
+    assert!(near(start.p, q[0]) && near(end.p, add(under, o)) && near(corner.p, add(q[0], o)), "{shade:?}");
+    assert!(start.out.is_some() && end.h_in.is_some(), "the shade line is a curve: {shade:?}");
+    // Where `p` is on the wall: how far down (0 on the front edge, 1 on the back edge), and the
+    // point of the front edge above it.
+    let on_wall = |p: P| {
+        let (a, b, c) = (o.0 * o.0 + o.1 * o.1, -2.0 * (p.0 * o.0 + p.1 * o.1), p.0 * p.0 + p.1 * p.1 - r * r);
+        let root = (b * b - 4.0 * a * c).max(0.0).sqrt();
+        [(-b - root) / (2.0 * a), (-b + root) / (2.0 * a)]
+            .into_iter()
+            .map(|s| (s, (p.0 - s * o.0, p.1 - s * o.1)))
+            .find(|&(_, f)| f.0 <= 1e-3 && f.1 >= -1e-3)
+    };
+    for (sp, tone) in &pieces {
+        let n = sp.anchors.len();
+        for i in 0..n {
+            let (a, b) = (sp.anchors[i], sp.anchors[(i + 1) % n]);
+            let p = |v: [f64; 2]| (v[0], v[1]);
+            for step in 0..=16 {
+                let at = split_cubic(p(a.p), p(a.out.unwrap_or(a.p)), p(b.h_in.unwrap_or(b.p)), p(b.p), step as f64 / 16.0).0[3];
+                let (s, f) = on_wall(at).unwrap_or_else(|| panic!("{at:?} is off the wall"));
+                assert!((-TOL..=1.0 + TOL).contains(&s), "{at:?} is off the wall ({s})");
+                let exact = (-f.0 / 45.0).clamp(0.0, 1.0);
+                match tone {
+                    Some(true) => assert!(s >= exact - TOL, "{at:?} is shaded at {s}, above the shade line ({exact})"),
+                    _ => assert!(s <= exact + TOL, "{at:?} is lit at {s}, below the shade line ({exact})"),
+                }
+            }
+        }
+    }
+}
+
+/// The counter of an "R": a straight stem on the left (`x = 0`), a bowl of radius 20 on the right
+/// (as far as `x = 60`), under a light from the left, the shadow 50 long. The ray from a point `f`
+/// of the bowl's upper wall crosses the counter to the stem, `f.x` away: the wall is lit down to
+/// `f.x / 50` of its depth, and all the way where the stem is more than a shadow length away. (It
+/// used to be in shade from 2 × 20 away at most, the bowl taken for a full circle of its own
+/// radius.) The shade line is one bezier between two points: where the band starts, 4/5 of the way
+/// down, and where the shade reaches the back edge, under `f.x = 50`.
+#[test]
+fn a_stem_shades_the_far_wall_of_a_bowl_along_one_bezier() {
+    let k = 20.0 * 0.5522847498;
+    let counter = json!({"closed": true, "anchors": [
+        {"p": [0.0, 0.0]},
+        {"p": [40.0, 0.0], "out": [40.0 + k, 0.0]},
+        {"p": [60.0, 20.0], "in": [60.0, 20.0 - k], "out": [60.0, 20.0 + k]},
+        {"p": [40.0, 40.0], "in": [40.0 + k, 40.0]},
+        {"p": [0.0, 40.0]}]});
+    let (o, shadow, sign) = ((-20.0, 20.0), (50.0, -5.0), -1.0);
+    let q = [(40.0, 0.0), (40.0 + k, 0.0), (60.0, 20.0 - k), (60.0, 20.0)];
+    let pieces = shade_curve(q, q.map(|p| add(p, o)), shadow, sign, &Outline::new(&[counter], sign).edges).unwrap();
+    let shaded: Vec<&OutSubpath> = pieces.iter().filter(|(_, tone)| *tone == Some(true)).map(|(sp, _)| sp).collect();
+    let [shade] = shaded.as_slice() else { panic!("one shaded piece: {pieces:?}") };
+    let [start, end, corner] = shade.anchors.as_slice() else { panic!("three anchors: {shade:?}") };
+    let near = |a: [f64; 2], b: P| (a[0] - b.0).hypot(a[1] - b.1) < 0.05;
+    let under = (50.0, 20.0 - 300.0_f64.sqrt());
+    assert!(near(start.p, add(q[0], (0.8 * o.0, 0.8 * o.1))), "it starts 4/5 of the way down: {shade:?}");
+    assert!(near(end.p, add(under, o)), "it reaches the back edge under x = 50: {shade:?}");
+    assert!(near(corner.p, add(q[0], o)) && start.out.is_some() && end.h_in.is_some(), "{shade:?}");
+}
+
+#[test]
+fn cubic_roots_finds_the_real_roots_of_each_degree() {
+    let roots = |a: f64, b: f64, c: f64, d: f64| {
+        let mut found: Vec<f64> = cubic_roots(a, b, c, d).into_iter().flatten().collect();
+        found.sort_by(f64::total_cmp);
+        found
+    };
+    let near = |found: Vec<f64>, expected: &[f64]| found.len() == expected.len() && found.iter().zip(expected).all(|(x, y)| (x - y).abs() < 1e-9);
+    assert!(near(roots(7.0, -11.2, 5.11, -0.63), &[0.2, 0.5, 0.9]), "7(x - 0.2)(x - 0.5)(x - 0.9)");
+    assert!(near(roots(1.0, -2.0, 1.0, -2.0), &[2.0]), "(x - 2)(x² + 1)");
+    assert!(near(roots(0.0, 2.0, -6.5, 1.5), &[0.25, 3.0]), "2(x - 0.25)(x - 3)");
+    assert!(near(roots(0.0, 1.0, 0.0, 1.0), &[]), "x² + 1");
+    assert!(near(roots(0.0, 0.0, 4.0, -2.0), &[0.5]), "4x - 2");
+    assert!(near(roots(0.0, 0.0, 0.0, 3.0), &[]), "a constant");
+}
+
+/// A letter "O" as a live effect is given it: no `id`, its fills and its strokes.
+fn effect_letter(fills: Value) -> Value {
+    let mut o = letter_o(100.0, 100.0);
+    o.as_object_mut().unwrap().remove("id");
+    o["fills"] = fills;
+    o["strokes"] = json!([{"paint": {"type": "solid", "color": {"model": "gray", "k": 1.0}}, "width": 2.0}]);
+    json!({"objects": [o]})
+}
+
+/// The parameters of a live effect's run on `item` of the object's appearance.
+fn effect_params(item: Value) -> Value {
+    json!({"angle": 225, "depth": 40, "dropShadow": true, "_context": {"mode": "effect", "bounds": [20, 20, 180, 180], "item": item}})
+}
+
+/// The live effect draws exactly what the filter adds: the same paths with the same fills, in the
+/// same order. Only the wrapping differs, as the host asks of a painted piece: no key but `path`,
+/// `fillRule`, `fills` and `strokes`, the object's strokes taken off every face, and the front
+/// face last, as the object's own geometry keeping the object's own paints (a filter keeps it by
+/// its `id`, which an effect isn't given).
+#[test]
+fn the_live_effect_returns_the_filters_faces_as_painted_pieces() {
+    let red = json!([{"type": "solid", "color": {"model": "rgb", "r": 0.9, "g": 0.2, "b": 0.1}}]);
+    let doc = effect_letter(red);
+    let mut with_id = doc.clone();
+    with_id["objects"][0]["id"] = json!(7);
+    let filter = run_json(&with_id, &json!({"angle": 225, "depth": 40, "dropShadow": true}));
+    let effect = run_json(&doc, &effect_params(json!("object")));
+    let (filter, effect) = (filter["objects"].as_array().unwrap(), effect["objects"].as_array().unwrap());
+    assert_eq!(filter.len(), effect.len());
+    let (front, faces) = effect.split_last().unwrap();
+    assert!(faces.len() > 3, "a shadow, a back face and bands: {faces:?}");
+    for (piece, added) in faces.iter().zip(filter) {
+        let keys: Vec<&str> = piece.as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(keys, ["fillRule", "fills", "path", "strokes"], "{piece}");
+        assert_eq!((&piece["path"], &piece["fillRule"], &piece["fills"]), (&added["path"], &added["fillRule"], &added["fills"]));
+        assert_eq!(piece["strokes"], json!([]), "a face is not outlined with the object's stroke");
+    }
+    assert_eq!(filter.last().unwrap(), &json!({"id": 7}));
+    assert_eq!(front, &json!({"path": doc["objects"][0]["path"]}), "the front face keeps the object's fills and strokes");
+}
+
+/// `v` written as JSON and read back, as [`run_json`] reads a run's output: `serde_json` doesn't
+/// read every number back to the last digit.
+fn reread(v: Value) -> Value {
+    serde_json::from_slice(&serde_json::to_vec(&v).unwrap()).unwrap()
+}
+
+/// On one of the object's fills, the effect may return only `fills` (the host refuses `strokes`
+/// there), and the faces are shaded from that fill, not from the topmost one. On a stroke it
+/// could return only `strokes`, so it declines: the host then draws the object unchanged.
+#[test]
+fn a_live_effect_on_a_fill_shades_that_fill_and_on_a_stroke_declines() {
+    let (red, blue) = (
+        json!({"type": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}}),
+        json!({"type": "solid", "color": {"model": "rgb", "r": 0.0, "g": 0.0, "b": 1.0}}),
+    );
+    let doc = effect_letter(json!([red, blue]));
+    let params = |item: Value| {
+        let mut p = effect_params(item);
+        p["dropShadow"] = json!(false);
+        p
+    };
+    let on_fill = run_json(&doc, &params(json!({"fill": 0})));
+    let pieces = on_fill["objects"].as_array().unwrap();
+    assert!(pieces.iter().all(|p| p.get("strokes").is_none()), "{on_fill}");
+    assert_eq!(pieces[0]["fills"], reread(json!([darkened(&red, 0.55)])), "the back face, shaded from the fill the effect is on");
+    let on_object = run_json(&doc, &params(json!("object")));
+    assert_eq!(on_object["objects"][0]["fills"], reread(json!([darkened(&blue, 0.55)])), "from the top fill, as the filter does");
+    let on_stroke = run_json(&doc, &params(json!({"stroke": 0})));
+    assert!(on_stroke["error"].as_str().is_some_and(|e| e.contains("stroke")) && on_stroke.get("objects").is_none(), "{on_stroke}");
+}
+
+/// The host draws a piece's paint that is linked to a global swatch in the swatch's own colour,
+/// which would paint every face like the front, and refuses `plates` on a stop without a link:
+/// the live effect's faces come back unlinked. (A filter's changed paints are unlinked by the
+/// host.)
+#[test]
+fn the_live_effects_faces_are_not_linked_to_swatches() {
+    let linked = json!({"type": "solid", "color": {"model": "rgb", "r": 0.8, "g": 0.4, "b": 0.2}, "swatch": "Brand", "tint": 0.5});
+    let out = run_json(&effect_letter(json!([linked])), &effect_params(json!("object")));
+    let (_, faces) = out["objects"].as_array().unwrap().split_last().unwrap();
+    for face in faces {
+        let keys: Vec<&str> = face["fills"][0].as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(keys, ["color", "type"], "{face}");
+    }
+    assert_eq!(out["objects"][1]["fills"][0]["color"], reread(darkened(&linked, 0.55))["color"], "the back face is still shaded");
+
+    let stop = |offset: f64, extra: Value| {
+        let mut s = json!({"offset": offset, "color": {"model": "gray", "k": 0.5}, "opacity": 1.0, "midpoint": 0.5});
+        s.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        s
+    };
+    let gradient = json!({"type": "gradient", "swatch": "Sunset", "angle": 30.0, "gradient": {"kind": "Linear", "stops": [
+        stop(0.0, json!({"swatch": "Spot", "tint": 0.4, "plates": [0.0, 0.1, 0.0, 0.0]})), stop(1.0, json!({}))]}});
+    let plain = json!({"type": "gradient", "angle": 30.0, "gradient": {"kind": "Linear", "stops": [stop(0.0, json!({})), stop(1.0, json!({}))]}});
+    assert_eq!(unlinked(gradient), plain);
+}
+
+/// What decides how VectorCraft treats the two modules built from this source. The filter stays
+/// an ordinary one: no `budget: "heavy"` (a heavy filter's dialog has no Preview, and the shade
+/// is set by eye), and no `permissions` or `api` 2, which it has no use for (a filter that lists
+/// permissions asks for approval when installed and is skipped by the Additional Plug-ins
+/// Folder). Only the live effect paints its output, which needs `api` 2. They are two plug-ins
+/// (two ids) with the same parameters and the crate's version, each with a description short
+/// enough for the dialog that shows it above the fields.
+#[test]
+fn the_filter_keeps_its_preview_and_each_manifest_asks_only_for_what_it_needs() {
+    let (filter, effect): (Value, Value) = (serde_json::from_str(FILTER_MANIFEST).unwrap(), serde_json::from_str(EFFECT_MANIFEST).unwrap());
+    assert_eq!(filter["kind"], json!("filter"));
+    for key in ["budget", "permissions", "api", "paintOutput"] {
+        assert!(filter.get(key).is_none(), "the filter's manifest has `{key}`");
+    }
+    assert_eq!((&effect["kind"], &effect["api"], &effect["paintOutput"]), (&json!("effect"), &json!(2), &json!(true)));
+    assert!(effect.get("budget").is_none() && effect.get("permissions").is_none(), "{effect}");
+    assert_ne!(filter["id"], effect["id"]);
+    assert_eq!(filter["params"], effect["params"]);
+    for manifest in [&filter, &effect] {
+        assert_eq!(manifest["version"], json!(env!("CARGO_PKG_VERSION")));
+        assert!(manifest["description"].as_str().unwrap().chars().count() <= 80, "{}", manifest["description"]);
+    }
 }
